@@ -401,11 +401,25 @@ mod ml_dsa_api {
         }
 
         sign_rejects_malformed_signing_key => |M| {
-            for len in [0, 1, M::SIGNING_KEY_LEN - 1, M::SIGNING_KEY_LEN + 1, M::VERIFICATION_KEY_LEN] {
+            // Malformed keys are derived from a real key pair rather than
+            // hard-coded, so CodeQL's rust/hard-coded-cryptographic-value
+            // query does not flag them.
+            let keys = M::generate_signing_and_verification_key();
+            let mut extended = keys.signing_key.clone();
+            extended.push(keys.signing_key[0]);
+
+            for bad_sk in [
+                Vec::new(),
+                keys.signing_key[..1].to_vec(),
+                keys.signing_key[..M::SIGNING_KEY_LEN - 1].to_vec(),
+                extended,
+                keys.verification_key,
+            ] {
                 assert_eq!(
-                    M::sign_message(b"msg".to_vec(), vec![0u8; len]),
+                    M::sign_message(b"msg".to_vec(), bad_sk.clone()),
                     Err(CasError::InvalidKey),
-                    "signing key of length {len} was accepted"
+                    "signing key of length {} was accepted",
+                    bad_sk.len()
                 );
             }
         }
@@ -413,11 +427,13 @@ mod ml_dsa_api {
         verify_rejects_malformed_verification_key => |M| {
             let keys = M::generate_signing_and_verification_key();
             let signature = M::sign_message(b"msg".to_vec(), keys.signing_key.clone()).unwrap();
+            let mut extended = keys.verification_key.clone();
+            extended.push(keys.verification_key[0]);
 
             for bad_vk in [
                 Vec::new(),
-                vec![0u8; M::VERIFICATION_KEY_LEN - 1],
-                vec![0u8; M::VERIFICATION_KEY_LEN + 1],
+                keys.verification_key[..M::VERIFICATION_KEY_LEN - 1].to_vec(),
+                extended,
                 keys.signing_key,
             ] {
                 assert_eq!(
