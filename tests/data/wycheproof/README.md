@@ -50,8 +50,8 @@ Wycheproof is licensed under the Apache License 2.0; see
 | `rsa_pss_2048_sha256_mgf1_0_test.json` | `rsa_signatures::ps256_rejects_other_salt_lengths` in `tests/wycheproof.rs` (`valid` cases only) |
 | `aes_wrap_test.json` | `aes_kw_wycheproof_vectors` in [`tests/aes_kw.rs`](../../aes_kw.rs) |
 | `aes_kwp_test.json` | `aes_kwp_wycheproof_vectors` in [`tests/aes_kw.rs`](../../aes_kw.rs) |
-| `mldsa_65_sign_seed_test.json` | `ml_dsa_kat::sign_seed_vectors_reproduce_signatures` in [`tests/pqc.rs`](../../pqc.rs) |
-| `mldsa_65_verify_test.json` | `ml_dsa_kat::verify_vectors_accept_valid_reject_invalid` in [`tests/pqc.rs`](../../pqc.rs) |
+| `mldsa_{44,65,87}_sign_seed_test.json` | `ml_dsa_kat::ml_dsa_{44,65,87}_sign_seed` in [`tests/pqc.rs`](../../pqc.rs) |
+| `mldsa_{44,65,87}_verify_test.json` | `ml_dsa_kat::ml_dsa_{44,65,87}_verify` in [`tests/pqc.rs`](../../pqc.rs) |
 
 Every test in `tests/wycheproof.rs` asserts that the cases it ran plus the cases
 it skipped equal the file's `numberOfTests`, and prints both counts (visible
@@ -89,7 +89,7 @@ Only what the public API cannot express is skipped.
   `rsa_pss_2048_sha256_mgf1_0`) — only their `valid` cases run, and each must
   be rejected. Their `invalid` cases include signatures that are deliberately
   correct for SHA-256 or a 32-byte salt.
-- **ML-DSA** — `cas_lib::pqc::ml_dsa` uses ML-DSA-65, the pure (non-prehashed)
+- **ML-DSA** — `cas_lib::pqc::cas_ml_dsa` (ML-DSA-44, -65 and -87) uses the pure (non-prehashed)
   external interface, and deterministic signing with an empty context. Cases
   with a non-empty `ctx`, a precomputed `mu`, or a randomized (hedged)
   signature cannot be expressed through that API.
@@ -110,8 +110,8 @@ to, so deterministic signing must reproduce the expected `sig` byte for byte.
   AES-256-GCM. The `hpke_x25519_*` files have no group with that combination.
 - **ML-KEM seed-form files** (`mlkem_1024_test.json`, `mlkem_1024_keygen_seed_test.json`)
   — the API takes the expanded 3168-byte key and has no seed-based key generation.
-- **Other ML-DSA files** (`mldsa_65_sign_noseed`, ML-DSA-44 / 87) — the API is
-  seed-based and exposes only ML-DSA-65.
+- **ML-DSA `sign_noseed` files** (`mldsa_{44,65,87}_sign_noseed`) — the API is
+  seed-based, and these files give only the expanded private key.
 - **RSA 1024 / 1536-bit `sig_gen` files** — below the 2048-bit minimum.
 - **Other RSA hash, MGF and salt variants** (`rsa_signature_*` for SHA-1,
   SHA-3, SHA-512/t, and 3072/4096-bit non-SHA-256; `rsa_pss_*` other than
