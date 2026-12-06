@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.4](https://github.com/Cryptographic-API-Services/cas-lib/compare/v0.7.3...v0.7.4) - 2026-12-06
+
+### Documentation
+
+- add post-quantum security alert ([#198](https://github.com/Cryptographic-API-Services/cas-lib/pull/198))
+
 ## [0.7.3](https://github.com/Cryptographic-API-Services/cas-lib/compare/v0.7.2...v0.7.3) - 2026-11-27
 
 ### Added
