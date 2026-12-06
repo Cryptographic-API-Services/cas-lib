@@ -50,7 +50,7 @@ ed25519-dalek = "3.0.0"
 curve25519-dalek = "5.1.0"
 hkdf = "0.13.0"
 chacha20poly1305 = "0.11.0"
-slh-dsa = "0.0.3"  
+slh-dsa = "0.1.0"  
 ml-kem = { version = "0.3.4", features = ["getrandom", "zeroize"] }
 ml-dsa = "0.1.1"
 aes-kw = "0.3.1"
