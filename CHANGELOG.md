@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.5](https://github.com/Cryptographic-API-Services/cas-lib/compare/v0.7.4...v0.7.5) - 2026-12-06
+
+### Added
+
+- add ML-DSA-44 and ML-DSA-87 behind a CASMlDsa trait ([#194](https://github.com/Cryptographic-API-Services/cas-lib/pull/194))
+
+### Security
+
+- bump curve25519-dalek to 5.1.0 and sha2 to 0.11.3 ([#196](https://github.com/Cryptographic-API-Services/cas-lib/pull/196))
+
 ## [0.7.4](https://github.com/Cryptographic-API-Services/cas-lib/compare/v0.7.3...v0.7.4) - 2026-12-06
 
 ### Documentation
