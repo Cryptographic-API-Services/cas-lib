@@ -54,7 +54,7 @@ All modules are declared and made public in [src/lib.rs](src/lib.rs). Note that 
 | `sponges` | ASCON-AEAD |
 | `message` | HMAC (SHA-256/384/512, SHA3-256/384/512), CMAC (AES-128, AES-256) |
 | `kdf` | HKDF-SHA256, HKDF-SHA512 (extract, expand, derive) |
-| `pqc` | ML-KEM, SLH-DSA, ML-DSA |
+| `pqc` | ML-KEM, SLH-DSA, ML-DSA (44, 65, 87) |
 | `compression` | Zstandard |
 
 ### Data Conventions

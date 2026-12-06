@@ -1465,28 +1465,75 @@ fn main() {
 }
 ```
 
-### ML-DSA-65 (FIPS 204)
+### ML-DSA-44 / ML-DSA-65 / ML-DSA-87 (FIPS 204)
 
 ML-DSA is a lattice-based signature scheme with small signatures and fast
-signing. The signing key is serialized as its 32-byte seed.
+signing. Each FIPS 204 parameter set is a unit struct implementing the
+`CASMlDsa` trait, mirroring the `MlDsa44` / `MlDsa65` / `MlDsa87` types of the
+RustCrypto `ml-dsa` crate:
+
+| Struct | NIST category | Verification key | Signature |
+|---|---|---|---|
+| `CASMlDsa44` | 2 | 1312 bytes | 2420 bytes |
+| `CASMlDsa65` | 3 | 1952 bytes | 3309 bytes |
+| `CASMlDsa87` | 5 | 2592 bytes | 4627 bytes |
+
+The signing key is serialized as its 32-byte seed in every parameter set.
+Signing is deterministic with an empty context. Keys and signatures are not
+interchangeable between parameter sets.
 
 ```rust
-use cas_lib::pqc::ml_dsa::{generate_signing_and_verification_key, sign_message, verify_signature};
+use cas_lib::pqc::cas_ml_dsa::{CASMlDsa, CASMlDsa65};
 
 fn main() {
-    let key_pair = generate_signing_and_verification_key();
+    let key_pair = <CASMlDsa65 as CASMlDsa>::generate_signing_and_verification_key();
     let document: Vec<u8> = std::fs::read("contract.pdf").unwrap();
 
-    let signature = sign_message(document.clone(), key_pair.signing_key).unwrap();
+    let signature =
+        <CASMlDsa65 as CASMlDsa>::sign_message(document.clone(), key_pair.signing_key).unwrap();
+    assert_eq!(signature.len(), CASMlDsa65::SIGNATURE_LEN);
 
-    let is_valid =
-        verify_signature(document, signature.clone(), key_pair.verification_key.clone()).unwrap();
+    let is_valid = <CASMlDsa65 as CASMlDsa>::verify_signature(
+        document,
+        signature.clone(),
+        key_pair.verification_key.clone(),
+    )
+    .unwrap();
     println!("signature valid: {}", is_valid); // true
 
-    let tampered = verify_signature(b"other".to_vec(), signature, key_pair.verification_key).unwrap();
+    let tampered = <CASMlDsa65 as CASMlDsa>::verify_signature(
+        b"other".to_vec(),
+        signature,
+        key_pair.verification_key,
+    )
+    .unwrap();
     println!("tampered valid: {}", tampered); // false
 }
 ```
+
+Code that works with any parameter set takes a `CASMlDsa` type parameter:
+
+```rust
+use cas_lib::pqc::cas_ml_dsa::{CASMlDsa, CASMlDsa44, CASMlDsa65, CASMlDsa87};
+
+fn sign_and_verify<M: CASMlDsa>(name: &str, message: &[u8]) {
+    let key_pair = M::generate_signing_and_verification_key();
+    let signature = M::sign_message(message.to_vec(), key_pair.signing_key).unwrap();
+    let is_valid =
+        M::verify_signature(message.to_vec(), signature.clone(), key_pair.verification_key).unwrap();
+    println!("{name}: {} byte signature, valid: {is_valid}", signature.len());
+}
+
+fn main() {
+    let message = b"post-quantum hello";
+    sign_and_verify::<CASMlDsa44>("ML-DSA-44", message);
+    sign_and_verify::<CASMlDsa65>("ML-DSA-65", message);
+    sign_and_verify::<CASMlDsa87>("ML-DSA-87", message);
+}
+```
+
+The free functions in `cas_lib::pqc::ml_dsa` (`generate_signing_and_verification_key`,
+`sign_message`, `verify_signature`) are deprecated aliases for `CASMlDsa65`.
 
 ### SLH-DSA-SHAKE-128f (FIPS 205)
 

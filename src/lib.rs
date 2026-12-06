@@ -90,4 +90,5 @@ pub mod pqc {
     pub mod cas_pqc;
     pub mod slh_dsa;
     pub mod ml_dsa;
+    pub mod cas_ml_dsa;
 }

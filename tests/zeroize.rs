@@ -12,7 +12,8 @@ mod zeroize_tests {
     use cas_lib::pqc::cas_pqc::{
         MlDsaKeyPair, MlKemEncapResult, MlKemKeyPair, MlKemSharedSecret, SlhDsaKeyPair,
     };
-    use cas_lib::pqc::{ml_dsa, ml_kem, slh_dsa};
+    use cas_lib::pqc::{ml_kem, slh_dsa};
+    use cas_lib::pqc::cas_ml_dsa::{CASMlDsa, CASMlDsa65};
     use cas_lib::signatures::ed25519::{
         ed25519_sign_with_key_pair, ed25519_verify_with_key_pair, ed25519_verify_with_public_key,
         get_ed25519_key_pair,
@@ -120,7 +121,7 @@ mod zeroize_tests {
         // An SLH-DSA-SHAKE-128f signing key is `SK.seed (16) || SK.prf (16) || PK`.
         assert_redacted(&slh, &slh.signing_key, &slh.signing_key[..32]);
 
-        let mldsa = ml_dsa::generate_signing_and_verification_key();
+        let mldsa = CASMlDsa65::generate_signing_and_verification_key();
         // An ML-DSA signing key is serialized as its 32-byte seed: all secret.
         assert_redacted(&mldsa, &mldsa.signing_key, &mldsa.signing_key);
     }
@@ -131,7 +132,7 @@ mod zeroize_tests {
         let mut encap = ml_kem::ml_kem_1024_encapsulate(kem_pair.public_key.clone()).unwrap();
         let mut shared = MlKemSharedSecret { shared_secret: encap.shared_secret.clone() };
         let mut slh = slh_dsa::generate_signing_and_verification_key();
-        let mut mldsa = ml_dsa::generate_signing_and_verification_key();
+        let mut mldsa = CASMlDsa65::generate_signing_and_verification_key();
 
         kem_pair.zeroize();
         encap.zeroize();
