@@ -87,3 +87,7 @@ Usage examples for every public API live in [docs/EXAMPLES.md](docs/EXAMPLES.md)
 - Releases use [release-plz](https://release-plz.dev) (`release-plz.toml`, `.github/workflows/publish-main.yml`). Each push to `main` tests and packages the crate, publishes to crates.io only if the `Cargo.toml` version isn't published yet (then tags `v<version>` and creates a GitHub Release from the `CHANGELOG.md` entry), and opens or updates a release PR that bumps the version and writes the changelog. **Don't bump the version or edit `CHANGELOG.md` by hand in feature PRs**; merge the release PR instead. `publish-main.yml` keeps that name because the crates.io trusted publisher is bound to it.
 
 The dev profile sets `opt-level = 3` for `crypto-bigint` and `crypto-primes` (used by the `rsa` crate) to keep RSA key generation fast during local development.
+
+## Security alert (post-quantum migration)
+
+[`SECURITY-ALERT.md`](SECURITY-ALERT.md) tracks the post-quantum (PQC) migration and supply-chain status for all four CAS repositories. Read it before changing cryptographic algorithms, dependencies or publish workflows. When you change anything it describes, update it in the same PR, following the maintenance notes at the top of the file, and make the same change in the other three repositories (cas-lib, cas-core-lib, cas-typescript-sdk, cas-dotnet-sdk).

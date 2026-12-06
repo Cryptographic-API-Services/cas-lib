@@ -6,7 +6,7 @@ description = "A function wrapper layer for RustCrypto and Dalek-Cryptography. I
 license = "Apache-2.0"
 # Publish only what a consumer of the library needs, not workflows, tests,
 # test vectors or editor config. Cargo adds Cargo.toml and Cargo.lock itself.
-include = ["/src/**/*.rs", "/LICENSE", "/README.md", "/CHANGELOG.md", "/docs/EXAMPLES.md"]
+include = ["/src/**/*.rs", "/LICENSE", "/README.md", "/CHANGELOG.md", "/docs/EXAMPLES.md", "/SECURITY-ALERT.md"]
 
 [lib]
 path = "src/lib.rs"
