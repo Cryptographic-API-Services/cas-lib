@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.5](https://github.com/Cryptographic-API-Services/cas-lib/compare/v0.7.4...v0.7.5) - 2026-12-08
+
+### Added
+
+- add ECDSA and ECDH over P-256, P-384, P-521 and secp256k1 ([#192](https://github.com/Cryptographic-API-Services/cas-lib/pull/192))
+- add ML-DSA-44 and ML-DSA-87 behind a CASMlDsa trait ([#194](https://github.com/Cryptographic-API-Services/cas-lib/pull/194))
+
+### Fixed
+
+- fix duplicate entry for curve25519-dalek
+
+### Security
+
+- bump serde_json to 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650) ([#202](https://github.com/Cryptographic-API-Services/cas-lib/pull/202))
+- bump curve25519-dalek to 5.1.0 and sha2 to 0.11.3 ([#196](https://github.com/Cryptographic-API-Services/cas-lib/pull/196))
+
 ## [0.7.4](https://github.com/Cryptographic-API-Services/cas-lib/compare/v0.7.3...v0.7.4) - 2026-12-06
 
 ### Documentation
