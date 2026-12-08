@@ -600,7 +600,10 @@ mod ml_kem_api {
             let keys = M::generate_key_pair();
             let mut extended = keys.public_key.clone();
             extended.push(keys.public_key[0]);
-            for bad in [Vec::new(), keys.public_key[..M::PUBLIC_KEY_LEN - 1].to_vec(), extended, keys.secret_key] {
+            // Public bytes only: CodeQL treats anything derived from the secret
+            // key, even its length in an assert message, as logged cleartext.
+            let doubled = [keys.public_key.clone(), keys.public_key.clone()].concat();
+            for bad in [Vec::new(), keys.public_key[..M::PUBLIC_KEY_LEN - 1].to_vec(), extended, doubled] {
                 assert_eq!(M::encapsulate(bad.clone()).map(|_| ()), Err(CasError::InvalidKey), "length {}", bad.len());
             }
         }
