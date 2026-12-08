@@ -1086,3 +1086,104 @@ mod rsa_signatures {
         run_verify_rejects_valid("rsa_pss_2048_sha256_mgf1_0_test.json", CASRSA::verify_pss);
     }
 }
+
+// ---------------------------------------------------------------------------
+// AEAD modes with only seal / open (`symmetric::aead_modes`)
+// ---------------------------------------------------------------------------
+
+/// `(key, sealed, aad) -> plaintext`.
+type OpenFn = dyn Fn(Vec<u8>, Vec<u8>, Option<Vec<u8>>) -> CasResult<Vec<u8>>;
+
+struct SealedCipher<'a> {
+    key_bits: usize,
+    nonce_bits: usize,
+    /// AES-SIV puts its tag (the synthetic IV) before the ciphertext.
+    tag_first: bool,
+    open: &'a OpenFn,
+}
+
+/// Runs a Wycheproof AEAD file through `open`, with the sealed blob built as
+/// `iv || ct || tag` (or `iv || tag || ct`). These modes draw their own nonce
+/// in `seal`, so only decryption can be checked against the vectors: `valid`
+/// cases must return `msg`, `invalid` ones must fail. Groups with a key, nonce
+/// or tag size the mode doesn't use are skipped and counted.
+fn run_open(file_name: &str, ciphers: &[SealedCipher]) {
+    let file = load(file_name);
+    let mut tally = Tally::new(file_name, &file);
+
+    for group in groups(&file) {
+        let cipher = ciphers.iter().find(|c| {
+            c.key_bits == int_field(group, "keySize")
+                && c.nonce_bits == int_field(group, "ivSize")
+                && int_field(group, "tagSize") == 128
+        });
+        let Some(cipher) = cipher else {
+            tally.skipped += tests(group).len();
+            continue;
+        };
+        for test in tests(group) {
+            tally.run += 1;
+            let (ct, tag) = (hex_field(test, "ct"), hex_field(test, "tag"));
+            let body = if cipher.tag_first { [tag, ct].concat() } else { [ct, tag].concat() };
+            let sealed = [hex_field(test, "iv"), body].concat();
+            let opened = (cipher.open)(hex_field(test, "key"), sealed, Some(hex_field(test, "aad")));
+            match str_field(test, "result") {
+                "valid" => tally.check(opened == Ok(hex_field(test, "msg")), test, "valid case did not open to msg"),
+                _ => tally.check(opened.is_err(), test, "invalid case opened"),
+            }
+        }
+    }
+
+    tally.finish();
+}
+
+mod aead_modes {
+    use super::*;
+    use cas_lib::symmetric::aead_modes::*;
+    use cas_lib::symmetric::cas_symmetric_encryption::CASAeadSeal;
+
+    #[test]
+    fn xchacha20_poly1305_vectors() {
+        run_open(
+            "xchacha20_poly1305_test.json",
+            &[SealedCipher { key_bits: 256, nonce_bits: 192, tag_first: false, open: &CASXChacha20Poly1305::open }],
+        );
+    }
+
+    /// RFC 5297 nonce-based AEAD_AES_SIV_CMAC; 256- and 512-bit keys are
+    /// AES-128-SIV and AES-256-SIV (AES-192-SIV isn't offered).
+    #[test]
+    fn aes_siv_cmac_vectors() {
+        run_open(
+            "aead_aes_siv_cmac_test.json",
+            &[
+                SealedCipher { key_bits: 256, nonce_bits: 128, tag_first: true, open: &CASAES128SivCmac::open },
+                SealedCipher { key_bits: 512, nonce_bits: 128, tag_first: true, open: &CASAES256SivCmac::open },
+            ],
+        );
+    }
+
+    /// 12-byte nonce and 16-byte tag only.
+    #[test]
+    fn aes_ccm_vectors() {
+        run_open(
+            "aes_ccm_test.json",
+            &[
+                SealedCipher { key_bits: 128, nonce_bits: 96, tag_first: false, open: &CASAES128Ccm::open },
+                SealedCipher { key_bits: 256, nonce_bits: 96, tag_first: false, open: &CASAES256Ccm::open },
+            ],
+        );
+    }
+
+    /// 16-byte nonce only.
+    #[test]
+    fn aes_eax_vectors() {
+        run_open(
+            "aes_eax_test.json",
+            &[
+                SealedCipher { key_bits: 128, nonce_bits: 128, tag_first: false, open: &CASAES128Eax::open },
+                SealedCipher { key_bits: 256, nonce_bits: 128, tag_first: false, open: &CASAES256Eax::open },
+            ],
+        );
+    }
+}

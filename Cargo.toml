@@ -83,6 +83,14 @@ turboshake = "0.7.1"
 k12 = "0.5.1"
 ascon-xof128 = "0.2.1"
 
+# More AEAD modes for `symmetric::aead_modes` (XChaCha20-Poly1305 comes from
+# `chacha20poly1305` above). All on `aead` 0.6, like the other AEADs.
+xaes-256-gcm = "0.1.0"
+aes-siv = "0.8.0"
+ccm = "0.6.1"
+eax = "0.6.1"
+ocb3 = "0.2.0"
+
 [dev-dependencies]
 serde_json = "1"
 # `hazmat` exposes deterministic encapsulation, so the tests can reproduce the

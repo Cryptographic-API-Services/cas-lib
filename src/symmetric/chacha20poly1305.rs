@@ -44,6 +44,7 @@ impl Chacha20Poly1305AadEncryption for CASChacha20Poly1305 {
 
 impl CASAeadSeal for CASChacha20Poly1305 {
     const NONCE_LEN: usize = CHACHA20_NONCE_LEN;
+    const KEY_LEN: usize = CHACHA20_KEY_LEN;
 
     /// Encrypts with ChaCha20-Poly1305 under a fresh random nonce and returns
     /// `nonce || ciphertext || tag`.

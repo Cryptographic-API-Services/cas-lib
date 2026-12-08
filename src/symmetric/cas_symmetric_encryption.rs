@@ -277,8 +277,10 @@ pub trait Chacha20Poly1305AadEncryption {
 /// [`CASAES128`](super::aes::CASAES128), [`CASAES256`](super::aes::CASAES256),
 /// [`CASAES128SIV`](super::aes_gcm_siv::CASAES128SIV),
 /// [`CASAES256SIV`](super::aes_gcm_siv::CASAES256SIV),
-/// [`CASChacha20Poly1305`](super::chacha20poly1305::CASChacha20Poly1305) and
-/// [`AsconAead`](crate::sponges::ascon_aead::AsconAead).
+/// [`CASChacha20Poly1305`](super::chacha20poly1305::CASChacha20Poly1305),
+/// [`AsconAead`](crate::sponges::ascon_aead::AsconAead), and the modes in
+/// [`aead_modes`](super::aead_modes): XChaCha20-Poly1305, XAES-256-GCM,
+/// AES-SIV, AES-CCM, AES-EAX and AES-OCB3.
 ///
 /// `seal` draws a fresh nonce from the operating system's random number
 /// generator for every call and returns
@@ -288,10 +290,14 @@ pub trait Chacha20Poly1305AadEncryption {
 ///
 /// A random nonce is safe for up to about 2^32 messages under one key for the
 /// 96-bit-nonce ciphers (AES-GCM, AES-GCM-SIV, ChaCha20-Poly1305); rotate the
-/// key well before that. Ascon-AEAD128's 128-bit nonce has a far larger margin.
+/// key well before that. Ascon-AEAD128's 128-bit nonce has a far larger margin,
+/// and the 192-bit nonces of XChaCha20-Poly1305 and XAES-256-GCM are safe to draw
+/// at random for any practical number of messages.
 pub trait CASAeadSeal {
     /// Length in bytes of the nonce that prefixes every sealed blob.
     const NONCE_LEN: usize;
+    /// Length in bytes of the key.
+    const KEY_LEN: usize;
 
     /// Encrypts `plaintext` under a freshly generated random nonce and returns
     /// `nonce || ciphertext || tag`.
