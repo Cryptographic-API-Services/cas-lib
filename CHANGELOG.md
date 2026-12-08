@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0](https://github.com/Cryptographic-API-Services/cas-lib/compare/v0.7.4...v0.8.0) - 2026-12-08
+
+### Added
+
+- add streaming AEAD (STREAM-BE32 over AES-256-GCM and (X)ChaCha20-Poly1305) ([#213](https://github.com/Cryptographic-API-Services/cas-lib/pull/213))
+- add HKDF-SHA384 and the ANSI X9.63 KDF (SHA-256, SHA-512) ([#212](https://github.com/Cryptographic-API-Services/cas-lib/pull/212))
+- add yescrypt and PBKDF2-HMAC-SHA256/384/512 ([#211](https://github.com/Cryptographic-API-Services/cas-lib/pull/211))
+- [**breaking**] add XChaCha20-Poly1305, XAES-256-GCM, AES-SIV, AES-CCM, AES-EAX and AES-OCB3 ([#210](https://github.com/Cryptographic-API-Services/cas-lib/pull/210))
+- add the X-Wing hybrid KEM (X25519 + ML-KEM-768) ([#209](https://github.com/Cryptographic-API-Services/cas-lib/pull/209))
+- add extendable-output functions (SHAKE, cSHAKE, TurboSHAKE, KT128/KT256, Ascon-XOF128/CXOF128) ([#208](https://github.com/Cryptographic-API-Services/cas-lib/pull/208))
+- add SHA-224/384, SHA-512/224, SHA-512/256, SHA3-224/384 and Ascon-Hash256 ([#207](https://github.com/Cryptographic-API-Services/cas-lib/pull/207))
+- [**breaking**] add ML-KEM-512/768, ML-DSA context strings and every SLH-DSA parameter set ([#206](https://github.com/Cryptographic-API-Services/cas-lib/pull/206))
+- [**breaking**] add random byte generation from the OS RNG ([#205](https://github.com/Cryptographic-API-Services/cas-lib/pull/205))
+- add ECDSA and ECDH over P-256, P-384, P-521 and secp256k1 ([#192](https://github.com/Cryptographic-API-Services/cas-lib/pull/192))
+- add ML-DSA-44 and ML-DSA-87 behind a CASMlDsa trait ([#194](https://github.com/Cryptographic-API-Services/cas-lib/pull/194))
+
+### Fixed
+
+- fix duplicate entry for curve25519-dalek
+
+### Other
+
+- *(deps)* bump slh-dsa from 0.0.3 to 0.2.0 ([#193](https://github.com/Cryptographic-API-Services/cas-lib/pull/193))
+
+### Security
+
+- bump serde_json to 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650) ([#202](https://github.com/Cryptographic-API-Services/cas-lib/pull/202))
+- bump curve25519-dalek to 5.1.0 and sha2 to 0.11.3 ([#196](https://github.com/Cryptographic-API-Services/cas-lib/pull/196))
+
 ## [0.7.4](https://github.com/Cryptographic-API-Services/cas-lib/compare/v0.7.3...v0.7.4) - 2026-12-06
 
 ### Documentation
