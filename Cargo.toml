@@ -72,6 +72,14 @@ k256 = { version = "0.14.0", default-features = false, features = ["ecdsa", "ecd
 # versions the curve crates above depend on.
 ecdsa = { version = "0.17.0", default-features = false, features = ["pem", "digest", "alloc"] }
 elliptic-curve = { version = "0.14.3", default-features = false, features = ["ecdh", "pem", "sec1", "alloc"] }
+# Extendable-output functions for the `xof` module, all on `digest` 0.11:
+# SHAKE (FIPS 202), cSHAKE (SP 800-185), TurboSHAKE and KT128 / KT256
+# (RFC 9861), Ascon-XOF128 / Ascon-CXOF128 (SP 800-232).
+shake = "0.1.0"
+cshake = "0.2.1"
+turboshake = "0.7.1"
+k12 = "0.5.1"
+ascon-xof128 = "0.2.1"
 
 [dev-dependencies]
 serde_json = "1"

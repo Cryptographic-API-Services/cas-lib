@@ -31,6 +31,13 @@ pub mod password_hashers {
     pub mod pbkdf2;
 }
 
+/// Extendable-output functions (XOFs): SHAKE, cSHAKE, TurboSHAKE, KT128 /
+/// KT256 (KangarooTwelve) and Ascon-XOF128 / Ascon-CXOF128.
+pub mod xof {
+    pub mod cas_xof;
+    pub mod xofs;
+}
+
 pub mod hashers {
     pub mod blake2;
     pub mod cas_digest;

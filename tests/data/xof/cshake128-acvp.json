@@ -1,0 +1,136 @@
+{
+ "source": "usnistgov/ACVP-Server@975de31eb83d87039ec88934fdc47d8c312b892d gen-val/json-files/cSHAKE-128-1.0/internalProjection.json",
+ "selection": "AFT cases with a whole-byte message (and customization); outLen is in bits, and only the whole bytes of md are compared (an XOF output is a prefix of a longer one)",
+ "tests": [
+  {
+   "tcId": 5,
+   "len": 16,
+   "msg": "EA18",
+   "functionName": "",
+   "customization": "fmkctMwhBB[<Kta&RJ5r5ToA9N9~Y-,kin8y]xB}kviaDk_kPI^{o#N1|JIF5x.67pR]]fGX)6'=j.{MnLN1M0zf@'|3OzirhSJS9#.i#&rXz1FnM{WgI|g'tk=Ui5*-L4T6cH4k?d.H<Bk/`.dRC#HklD_LeV~mz",
+   "outLen": 295,
+   "md": "2EEF41BD1680C16F36AE2B9C004805F7426AC9D4BB6BF7CFC78606A6E6F6F518EB6C0BE7D0",
+   "hexCustomization": false
+  },
+  {
+   "tcId": 22,
+   "len": 304,
+   "msg": "D7571E6C8DD0E07317E1BAE184F42CC8B98C0C1A0D9FBF9D7F776ECEE57096E03D0F3F164AD3",
+   "functionName": "",
+   "customization": "8KK7_ YqRs{HQ5LRz'ngO4W<]/Oc2:aq{X+nZHg+27IW1~mFj9&Bzw6%r/YOPu`92*Kx+^wQ>dU8i ",
+   "outLen": 301,
+   "md": "25C7F6BB0FEFC62F6B3956099B431C9CA30CF75C7D32A3B6BE0F6F31AFF1B22D37AF288EDA70",
+   "hexCustomization": false
+  },
+  {
+   "tcId": 25,
+   "len": 40,
+   "msg": "CA88F708FA",
+   "functionName": "KMAC",
+   "customization": "`kiEF`&I))7]yq0?*sKa q)[jP`4R=)lV_9tyvT$kAbH$)1}p].bbeomb.",
+   "outLen": 312,
+   "md": "BEBB534CCFCCD300F731D2911FB4351D5FCC95AC2509E9ABAE8F9DC51106E28D7F25AE11738334",
+   "hexCustomization": false
+  },
+  {
+   "tcId": 27,
+   "len": 0,
+   "msg": "",
+   "functionName": "KMAC",
+   "customization": "`P;u|*`jK@5~e$6UxvbE8)Bo*~.Dfs/zdX>&@m*Nbns<H}5r<kIDze&W.Kk}{;$W1:;,d16+m4cH4'F+i:)zIj }Revt!",
+   "outLen": 272,
+   "md": "1E5CA2A14CC46DE9A6510003516CDDCF4FD6F3DC073F64633BFE5C43172E97C7D63A",
+   "hexCustomization": false
+  },
+  {
+   "tcId": 33,
+   "len": 8,
+   "msg": "23",
+   "functionName": "",
+   "customization": "Xzo",
+   "outLen": 334,
+   "md": "8492B2EE4AF49CC5010CD145735A6FDDD807671934FADA69E20C446DF310F12FFDFB91D9F5888EFD47EC",
+   "hexCustomization": false
+  },
+  {
+   "tcId": 44,
+   "len": 0,
+   "msg": "",
+   "functionName": "ParallelHash",
+   "customization": "Y%N>&:E2yE).Lx wEJ^8g7N:r1BEqt-wQU4>D&Ymi4ZD~QiQ,Iq?D9}",
+   "outLen": 353,
+   "md": "2D9358B381C134C22756CC7AD40D193BF565E8255A04A573CE85AED878AB260376FC0AADFE1964C6970D7B5E80",
+   "hexCustomization": false
+  },
+  {
+   "tcId": 46,
+   "len": 48,
+   "msg": "D12C139AA311",
+   "functionName": "KMAC",
+   "customization": ">YW@pD<ZpA3GkzWnUz91jQ'&.wU>D66(q~f^=.3C'UH,`<?@SYKg:cxkSR2wm|6Y+,Tk4yPHgt+4*yDpX5i",
+   "outLen": 281,
+   "md": "C6E8A491D7D5D09CE83634BCA9C928077763A422FE527B28A6032D6098831F4085A9B480",
+   "hexCustomization": false
+  },
+  {
+   "tcId": 53,
+   "len": 280,
+   "msg": "2852FDDC85C92026ED994E6D09FC2672ACB68CF770B81D4599EE08A85F1AFDAECEBBDF",
+   "functionName": "KMAC",
+   "customization": "D=-lS%KuN#i$tr0A'_!3g^dx[&a%^z?$Ner_,Uv4nzc{bGsuW>7B[kTfW41NCF8RcfS/ P6PgmDlyh642jL@d|Fc1-'vEHpGb18{sdu",
+   "outLen": 297,
+   "md": "E00F3662ABBC2463BD87996FD05F7AA8B8169EF87FEBAD94FF7F3B3D494A3E144F3134652700",
+   "hexCustomization": false
+  },
+  {
+   "tcId": 56,
+   "len": 288,
+   "msg": "70F5BF5C597A95125F9F6F98A91F1371576C7E26C89A03722BA65B51607DA58C319B8319",
+   "functionName": "ParallelHash",
+   "customization": "Mb|GgLK<p!o#+'/nLkaU?$)q~X4^k'LU!)mM;XHMunpMMKK",
+   "outLen": 270,
+   "md": "AEBF32FC21DBBE960CE02D8E2CCBA45E1C20672DC712013E6706B15CF33BA19F8E1C",
+   "hexCustomization": false
+  },
+  {
+   "tcId": 69,
+   "len": 24,
+   "msg": "643D5D",
+   "functionName": "",
+   "customization": "9[4gjE(d=h}TRAp@m1% -|+zH7caKBkA7L3 K6=]=vP(D(Q3yOdK&vC<Q8?SbE9z{[=&/psWsGc5L#UAdOgz]@<@)vM3vhyv]T,hiL%)Z,V^4.nNb}",
+   "outLen": 346,
+   "md": "799964E28F9A75F9C7E87C0842790CE03FE7743347FCEDDF1245AB913FA9A45CAC8C1AC74AF58B8DD3C0F740",
+   "hexCustomization": false
+  },
+  {
+   "tcId": 82,
+   "len": 32,
+   "msg": "7FA37919",
+   "functionName": "KMAC",
+   "customization": "}#=7@^xSI9g#Y9j[{-'%@V}MJ-_v9a$3v_0i4T06XAo:;M9r,3yV;L.F$nk3}#:h6S+y* HF|oJ}gd3|skk'fLwJQheDh|7V('$fB>i+jRXK#/_?",
+   "outLen": 277,
+   "md": "5BFC98BE25E6DB9BF49D133A0546E04A1A0757449F631906BC06B20399CC16F3A2B168",
+   "hexCustomization": false
+  },
+  {
+   "tcId": 98,
+   "len": 296,
+   "msg": "361F167FA48045692EC1BE01B6F49CA46FD7CBBACFC43C881D6D071CACC325458229A95D73",
+   "functionName": "ParallelHash",
+   "customization": "|)#E[moB[&TkoR]",
+   "outLen": 351,
+   "md": "54D5D80240BD360B0FF7A7CE3869DEBAC3CAB9A32DD350D3982DCF6F9B02F7C74466F01673AD4BA0EF88D6FC",
+   "hexCustomization": false
+  },
+  {
+   "tcId": 99,
+   "len": 264,
+   "msg": "9D27DB91871324C9D982419353A1B05AD4DF57CDD074CF6EAA98063D63F71209EA",
+   "functionName": "",
+   "customization": "D]uJi])MJ57z3e#h~b0#]wJekj^Em2f2>1#r`k/i%EH",
+   "outLen": 315,
+   "md": "8D6126C9E9CFE6ACD2CE1E96A126038E1A7540E2F491D7E929D532480D961D800112307A09DE39A0",
+   "hexCustomization": false
+  }
+ ]
+}

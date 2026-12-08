@@ -26,6 +26,7 @@ cargo run
 - [Password Hashers](#password-hashers)
 - [Symmetric](#symmetric)
 - [Hashers](#hashers)
+- [Extendable-Output Functions (XOF)](#extendable-output-functions-xof)
 - [Asymmetric (RSA)](#asymmetric-rsa)
 - [Signatures (Ed25519)](#signatures-ed25519)
 - [Signatures (ECDSA)](#signatures-ecdsa)
@@ -896,6 +897,79 @@ fn main() {
 }
 ```
 
+
+## Extendable-Output Functions (XOF)
+
+An XOF is a hash that returns as many bytes as you ask for, so one function
+can produce a 16-byte identifier, a 64-byte key or a long mask. The `xof`
+module has one unit struct per function, all implementing `CASXof`:
+`hash(data, output_len)`. A shorter output is always a prefix of a longer one
+for the same input. `output_len` must be between 1 and `MAX_OUTPUT_LEN`
+(1 MiB); anything else returns `CasError::InvalidParameters`.
+
+| Struct | Function | Standard |
+|---|---|---|
+| `CASShake128`, `CASShake256` | SHAKE128, SHAKE256 | FIPS 202 |
+| `CASCShake128`, `CASCShake256` | cSHAKE128, cSHAKE256 | NIST SP 800-185 |
+| `CASTurboShake128`, `CASTurboShake256` | TurboSHAKE128, TurboSHAKE256 (12 rounds, about twice as fast as SHAKE) | RFC 9861 |
+| `CASKt128`, `CASKt256` | KT128 (KangarooTwelve), KT256: tree hashing, fast on long inputs | RFC 9861 |
+| `CASAsconXof128`, `CASAsconCxof128` | Ascon-XOF128, Ascon-CXOF128 (lightweight) | NIST SP 800-232 |
+
+The functions that take a customization string (cSHAKE, KT128, KT256 and
+Ascon-CXOF128) also implement `CASCustomizableXof`:
+`hash_customized(data, customization, output_len)`. Different customization
+strings give unrelated output for the same input, which keeps the uses of one
+function apart. Ascon-CXOF128 allows up to 256 bytes of customization.
+cSHAKE also has `hash_with_function_name(data, function_name, customization,
+output_len)` for the NIST-defined function names (KMAC, TupleHash,
+ParallelHash); applications should leave the function name empty. TurboSHAKE
+uses its default domain-separation byte, 0x1F.
+
+```rust
+use cas_lib::error::CasError;
+use cas_lib::xof::cas_xof::{CASCShake256, CASCustomizableXof, CASKt128, CASShake256, CASXof};
+
+fn main() {
+    let file_bytes: Vec<u8> = std::fs::read("file_a.docx").unwrap();
+
+    // As many bytes as you need; a shorter output is a prefix of a longer one.
+    let long = CASShake256::hash(file_bytes.clone(), 64).unwrap();
+    let short = CASShake256::hash(file_bytes.clone(), 16).unwrap();
+    assert_eq!(short, long[..16]);
+
+    // Customization strings keep different uses apart.
+    let id = CASCShake256::hash_customized(file_bytes.clone(), b"my-app/v1 file id".to_vec(), 32).unwrap();
+    let mask = CASCShake256::hash_customized(file_bytes.clone(), b"my-app/v1 mask".to_vec(), 32).unwrap();
+    assert_ne!(id, mask);
+
+    // KT128 (KangarooTwelve) is fast on large inputs.
+    let digest = CASKt128::hash(file_bytes.clone(), 32).unwrap();
+    println!("kt128: {} bytes", digest.len()); // 32
+
+    // The output length must be 1..=MAX_OUTPUT_LEN (1 MiB).
+    assert_eq!(CASShake256::hash(file_bytes, 0), Err(CasError::InvalidParameters));
+}
+```
+
+Code that works with any XOF takes a `CASXof` type parameter:
+
+```rust
+use cas_lib::xof::cas_xof::{CASAsconXof128, CASTurboShake128, CASXof};
+
+fn derive_id<X: CASXof>(data: &[u8]) -> Vec<u8> {
+    X::hash(data.to_vec(), 16).unwrap()
+}
+
+fn main() {
+    println!("turboshake128: {} bytes", derive_id::<CASTurboShake128>(b"hello").len()); // 16
+    println!("ascon-xof128: {} bytes", derive_id::<CASAsconXof128>(b"hello").len()); // 16
+}
+```
+
+For a fixed-length hash, see [Every width](#every-width-casdigest) under
+Hashers. An XOF is not a password hash and not a key derivation function for
+low-entropy secrets: use [Argon2](#argon2) for passwords and
+[HKDF](#key-derivation-hkdf) for shared secrets.
 
 ## Asymmetric (RSA)
 
