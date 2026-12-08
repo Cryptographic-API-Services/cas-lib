@@ -36,7 +36,7 @@ Most cryptographic modules follow the same two-file pattern:
 
 For example, `password_hashers/cas_password_hasher.rs` declares the `CASPasswordHasher` trait and the `CASArgon2` / `CASBcrypt` / etc. unit structs; `password_hashers/argon2.rs` provides the implementation.
 
-A few modules deviate: `asymmetric` puts its trait in `types.rs` with the `impl` in `cas_rsa.rs` (inverting the naming), and `pqc` (`ml_kem`, `slh_dsa`) exposes free functions rather than trait methods.
+A few modules deviate: `asymmetric` puts its trait in `types.rs` with the `impl` in `cas_rsa.rs` (inverting the naming), and `pqc` has one trait per scheme (`CASMlKem`, `CASMlDsa`, `CASSlhDsa` in `cas_ml_kem.rs`, `cas_ml_dsa.rs`, `cas_slh_dsa.rs`) with one unit struct per parameter set, whose impls a macro generates in `ml_kem.rs`, `ml_dsa.rs` and `slh_dsa.rs`; the older free functions there (`ml_kem_1024_*`, and `generate_signing_and_verification_key` / `sign_message` / `verify_signature`) are deprecated aliases for ML-KEM-1024, ML-DSA-65 and SLH-DSA-SHAKE-128f.
 
 All modules are declared and made public in [src/lib.rs](src/lib.rs). Note that `lib.rs` only declares the module tree — it does not add any top-level `pub use` re-exports, so consumers reference items by their full module path (e.g. `cas_lib::symmetric::cas_symmetric_encryption::CASAES256Encryption`).
 
@@ -56,7 +56,7 @@ All modules are declared and made public in [src/lib.rs](src/lib.rs). Note that 
 | `message` | HMAC (SHA-256/384/512, SHA3-256/384/512), CMAC (AES-128, AES-256) |
 | `kdf` | HKDF-SHA256, HKDF-SHA512 (extract, expand, derive) |
 | `random` | Random bytes from the OS random number generator (`getrandom`), up to 1 MiB per call |
-| `pqc` | ML-KEM, SLH-DSA, ML-DSA (44, 65, 87) |
+| `pqc` | ML-KEM (512, 768, 1024), ML-DSA (44, 65, 87), SLH-DSA (all 12 FIPS 205 sets); context strings for ML-DSA and SLH-DSA |
 | `compression` | Zstandard |
 
 ### Data Conventions
@@ -71,7 +71,7 @@ All modules are declared and made public in [src/lib.rs](src/lib.rs). Note that 
 
 ### Test Vectors
 
-NIST/FIPS known-answer test vectors are committed in [tests/data/](tests/data/) and are consumed by the integration tests in [tests/symmetric.rs](tests/symmetric.rs), [tests/hashers.rs](tests/hashers.rs), [tests/message.rs](tests/message.rs) (HMAC, CMAC), [tests/asymmetric.rs](tests/asymmetric.rs), and [tests/ecc.rs](tests/ecc.rs). When adding a new algorithm or variant, add the corresponding test vectors there.
+NIST/FIPS known-answer test vectors are committed in [tests/data/](tests/data/) and are consumed by the integration tests in [tests/symmetric.rs](tests/symmetric.rs), [tests/hashers.rs](tests/hashers.rs), [tests/message.rs](tests/message.rs) (HMAC, CMAC), [tests/asymmetric.rs](tests/asymmetric.rs), [tests/ecc.rs](tests/ecc.rs), and [tests/pqc.rs](tests/pqc.rs) (NIST ACVP SLH-DSA keyGen and sigGen vectors in [tests/data/slh-dsa/](tests/data/slh-dsa/)). When adding a new algorithm or variant, add the corresponding test vectors there.
 
 Project Wycheproof vectors are **not** committed. [tests/common/wycheproof.rs](tests/common/wycheproof.rs) resolves upstream `main` of `C2SP/wycheproof` to its current commit on every test run (via `git ls-remote`), downloads the files with `curl`, and caches them per commit under `target/tmp/wycheproof/`. Tests therefore need network access, and a new upstream case the library gets wrong fails the build by design; set `WYCHEPROOF_REF` to a commit SHA to reproduce an earlier run. They are consumed by [tests/wycheproof.rs](tests/wycheproof.rs), [tests/aes_kw.rs](tests/aes_kw.rs) and [tests/pqc.rs](tests/pqc.rs); see [tests/data/wycheproof/README.md](tests/data/wycheproof/README.md) for details and adding files.
 
@@ -88,7 +88,7 @@ Usage examples for every public API live in [docs/EXAMPLES.md](docs/EXAMPLES.md)
 - **PR titles must follow [Conventional Commits](https://www.conventionalcommits.org/)** (`.github/workflows/pr-title.yml`). PRs are squash-merged, so the title becomes the commit that release-plz turns into a `CHANGELOG.md` line: `feat:` → Added, `fix:` → Fixed, `security:` → Security, `docs:` → Documentation, anything else → Other. Use `!` (e.g. `feat!:`) for a breaking change.
 - Releases use [release-plz](https://release-plz.dev) (`release-plz.toml`, `.github/workflows/publish-main.yml`). Each push to `main` tests and packages the crate, publishes to crates.io only if the `Cargo.toml` version isn't published yet (then tags `v<version>` and creates a GitHub Release from the `CHANGELOG.md` entry), and opens or updates a release PR that bumps the version and writes the changelog. **Don't bump the version or edit `CHANGELOG.md` by hand in feature PRs**; merge the release PR instead. `publish-main.yml` keeps that name because the crates.io trusted publisher is bound to it.
 
-The dev profile sets `opt-level = 3` for `crypto-bigint` and `crypto-primes` (used by the `rsa` crate) to keep RSA key generation fast during local development.
+The dev profile sets `opt-level = 3` for `crypto-bigint` and `crypto-primes` (used by the `rsa` crate) to keep RSA key generation fast during local development. It does the same for `slh-dsa`, `sha2` and `keccak`, but SLH-DSA signing with the small-signature (`s`) parameter sets is still too slow unoptimized, so those tests in `tests/pqc.rs` are `#[cfg_attr(debug_assertions, ignore)]`: run `cargo test --release` (as CI does) to include them.
 
 ## Security alert (post-quantum migration)
 

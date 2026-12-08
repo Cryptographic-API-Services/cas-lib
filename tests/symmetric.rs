@@ -7,7 +7,7 @@ mod common;
 #[cfg(test)]
 mod symmetric {
     use crate::common::temp_output_path;
-    use cas_lib::{key_exchange::{cas_key_exchange::CASKeyExchange, x25519::X25519}, pqc::{cas_pqc::MlKemKeyPair, ml_kem::{ml_kem_1024_decapsulate, ml_kem_1024_encapsulate, ml_kem_1024_generate}}, symmetric::{aes::CASAES128, cas_symmetric_encryption::{CASAES128AadEncryption, CASAES128Encryption, CASAES256AadEncryption, Chacha20Poly1305Encryption}, chacha20poly1305::CASChacha20Poly1305}};
+    use cas_lib::{key_exchange::{cas_key_exchange::CASKeyExchange, x25519::X25519}, pqc::{cas_ml_kem::{CASMlKem, CASMlKem1024}, cas_pqc::MlKemKeyPair}, symmetric::{aes::CASAES128, cas_symmetric_encryption::{CASAES128AadEncryption, CASAES128Encryption, CASAES256AadEncryption, Chacha20Poly1305Encryption}, chacha20poly1305::CASChacha20Poly1305}};
     use hkdf::Hkdf;
     use sha2::Sha256;
 
@@ -403,9 +403,9 @@ mod symmetric {
 
     #[test]
     pub fn round_trip_mlkem1024_hkdf() {
-        let secret_key_public_key: MlKemKeyPair = ml_kem_1024_generate();
-        let ct = ml_kem_1024_encapsulate(secret_key_public_key.public_key).expect("encapsulate failed");
-        let ss_receiver = ml_kem_1024_decapsulate(secret_key_public_key.secret_key, ct.ciphertext).expect("decapsulate failed");
+        let secret_key_public_key: MlKemKeyPair = CASMlKem1024::generate_key_pair();
+        let ct = CASMlKem1024::encapsulate(secret_key_public_key.public_key).expect("encapsulate failed");
+        let ss_receiver = CASMlKem1024::decapsulate(secret_key_public_key.secret_key, ct.ciphertext).expect("decapsulate failed");
 
         let bob_shared_secret = Hkdf::<Sha256>::new(None, &ss_receiver);
         let alice_shared_secret = Hkdf::<Sha256>::new(None, &ct.shared_secret);

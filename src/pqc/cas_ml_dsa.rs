@@ -15,8 +15,11 @@ use crate::pqc::cas_pqc::MlDsaKeyPair;
 ///
 /// Every parameter set serializes its signing key as the 32-byte seed `xi`,
 /// the preferred FIPS 204 private-key representation. Signing uses the pure
-/// (non-prehashed) interface, the deterministic variant and an empty context
-/// string. Keys and signatures of one parameter set are rejected by the others.
+/// (non-prehashed) interface and the deterministic variant. `sign_message` and
+/// `verify_signature` use an empty context string; the `*_with_context`
+/// methods take one (FIPS 204 `ctx`, up to [`MAX_CONTEXT_LEN`](CASMlDsa::MAX_CONTEXT_LEN)
+/// bytes), and a signature only verifies with the context it was made with.
+/// Keys and signatures of one parameter set are rejected by the others.
 pub trait CASMlDsa {
     /// Length of the serialized signing key (its seed), in bytes.
     const SIGNING_KEY_LEN: usize;
@@ -24,6 +27,8 @@ pub trait CASMlDsa {
     const VERIFICATION_KEY_LEN: usize;
     /// Length of an encoded signature, in bytes.
     const SIGNATURE_LEN: usize;
+    /// The longest context string FIPS 204 allows, in bytes.
+    const MAX_CONTEXT_LEN: usize = 255;
 
     /// Generates a signing/verification key pair.
     ///
@@ -46,6 +51,37 @@ pub trait CASMlDsa {
     /// if the verification key or signature has the wrong length for this
     /// parameter set.
     fn verify_signature(message: Vec<u8>, signature: Vec<u8>, verification_key: Vec<u8>) -> CasResult<bool>;
+
+    /// Signs `message` with `signing_key` under the FIPS 204 context string
+    /// `context` (deterministic). An empty context gives the same signature as
+    /// [`sign_message`](CASMlDsa::sign_message).
+    ///
+    /// Use a context to bind a signature to its purpose, for example
+    /// `b"my-app/v1 firmware"`, so it can't be replayed where another context
+    /// is expected.
+    ///
+    /// Returns [`CasError::InvalidParameters`](crate::error::CasError::InvalidParameters)
+    /// if `context` is longer than [`MAX_CONTEXT_LEN`](CASMlDsa::MAX_CONTEXT_LEN)
+    /// bytes, and [`CasError::InvalidKey`](crate::error::CasError::InvalidKey)
+    /// if the signing key is not a seed of [`SIGNING_KEY_LEN`](CASMlDsa::SIGNING_KEY_LEN)
+    /// bytes. `signing_key` is zeroized before returning.
+    fn sign_message_with_context(message: Vec<u8>, context: Vec<u8>, signing_key: Vec<u8>) -> CasResult<Vec<u8>>;
+
+    /// Verifies `signature` over `message` under `verification_key` and the
+    /// FIPS 204 context string `context`.
+    ///
+    /// Returns `Ok(true)` if the signature is valid for this context and
+    /// `Ok(false)` if it is not (including a signature made with another
+    /// context). Returns [`CasError::InvalidParameters`](crate::error::CasError::InvalidParameters)
+    /// if `context` is longer than [`MAX_CONTEXT_LEN`](CASMlDsa::MAX_CONTEXT_LEN)
+    /// bytes, and the errors of [`verify_signature`](CASMlDsa::verify_signature)
+    /// for a malformed key or signature.
+    fn verify_signature_with_context(
+        message: Vec<u8>,
+        signature: Vec<u8>,
+        context: Vec<u8>,
+        verification_key: Vec<u8>,
+    ) -> CasResult<bool>;
 }
 
 /// ML-DSA-44 (NIST security category 2).

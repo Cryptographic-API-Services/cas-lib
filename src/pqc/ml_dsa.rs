@@ -24,6 +24,14 @@ fn generate<P: MlDsaParams>() -> MlDsaKeyPair {
     }
 }
 
+/// Rejects a FIPS 204 context string longer than 255 bytes.
+fn check_context<M: CASMlDsa>(context: &[u8]) -> CasResult<()> {
+    if context.len() > M::MAX_CONTEXT_LEN {
+        return Err(CasError::InvalidParameters);
+    }
+    Ok(())
+}
+
 fn sign<P: MlDsaParams>(message: Vec<u8>, signing_key: Vec<u8>) -> CasResult<Vec<u8>> {
     let signing_key = Zeroizing::new(signing_key);
     let key = SigningKey::<P>::new_from_slice(&signing_key).map_err(|_| CasError::InvalidKey)?;
@@ -31,10 +39,34 @@ fn sign<P: MlDsaParams>(message: Vec<u8>, signing_key: Vec<u8>) -> CasResult<Vec
     Ok(signature.to_vec())
 }
 
+/// Deterministic signing with a context string; the caller has checked its
+/// length.
+fn sign_with_context<P: MlDsaParams>(message: Vec<u8>, context: &[u8], signing_key: Vec<u8>) -> CasResult<Vec<u8>> {
+    let signing_key = Zeroizing::new(signing_key);
+    let key = SigningKey::<P>::new_from_slice(&signing_key).map_err(|_| CasError::InvalidKey)?;
+    let signature = key
+        .expanded_key()
+        .sign_deterministic(&message, context)
+        .map_err(|_| CasError::SigningFailed)?;
+    Ok(signature.to_vec())
+}
+
 fn verify<P: MlDsaParams>(message: Vec<u8>, signature: Vec<u8>, verification_key: Vec<u8>) -> CasResult<bool> {
     let vk = VerifyingKey::<P>::new_from_slice(&verification_key).map_err(|_| CasError::InvalidKey)?;
     let sig = Signature::<P>::try_from(signature.as_slice()).map_err(|_| CasError::InvalidSignature)?;
     Ok(vk.verify(&message, &sig).is_ok())
+}
+
+/// Verification with a context string; the caller has checked its length.
+fn verify_with_context<P: MlDsaParams>(
+    message: Vec<u8>,
+    signature: Vec<u8>,
+    context: &[u8],
+    verification_key: Vec<u8>,
+) -> CasResult<bool> {
+    let vk = VerifyingKey::<P>::new_from_slice(&verification_key).map_err(|_| CasError::InvalidKey)?;
+    let sig = Signature::<P>::try_from(signature.as_slice()).map_err(|_| CasError::InvalidSignature)?;
+    Ok(vk.verify_with_context(&message, context, &sig))
 }
 
 macro_rules! impl_cas_ml_dsa {
@@ -54,6 +86,24 @@ macro_rules! impl_cas_ml_dsa {
 
             fn verify_signature(message: Vec<u8>, signature: Vec<u8>, verification_key: Vec<u8>) -> CasResult<bool> {
                 verify::<$params>(message, signature, verification_key)
+            }
+
+            fn sign_message_with_context(message: Vec<u8>, context: Vec<u8>, signing_key: Vec<u8>) -> CasResult<Vec<u8>> {
+                // Zeroized here too in case the context is rejected; `take`
+                // moves the key on without copying it.
+                let mut signing_key = Zeroizing::new(signing_key);
+                check_context::<Self>(&context)?;
+                sign_with_context::<$params>(message, &context, std::mem::take(&mut *signing_key))
+            }
+
+            fn verify_signature_with_context(
+                message: Vec<u8>,
+                signature: Vec<u8>,
+                context: Vec<u8>,
+                verification_key: Vec<u8>,
+            ) -> CasResult<bool> {
+                check_context::<Self>(&context)?;
+                verify_with_context::<$params>(message, signature, &context, verification_key)
             }
         }
     )*};

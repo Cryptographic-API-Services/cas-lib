@@ -46,8 +46,8 @@ Wycheproof is licensed under the Apache License 2.0; see
 | `ecdsa_secp256k1_sha256_bitcoin_test.json` | `ecdsa::secp256k1_bitcoin_low_s_vectors` in `tests/wycheproof.rs` (`verify_der_low_s`) |
 | `ecdh_secp{256r1,384r1,521r1}_pem_test.json` | `ecdh::p{256,384,521}_vectors` in `tests/wycheproof.rs` |
 | `ecdh_secp256k1_test.json` | `ecdh::secp256k1_vectors` in `tests/wycheproof.rs` (private scalar wrapped in PKCS#8, SPKI DER armored as PEM) |
-| `mlkem_1024_semi_expanded_decaps_test.json` | `ml_kem_1024` in `tests/wycheproof.rs` |
-| `mlkem_1024_encaps_test.json` | `ml_kem_1024` in `tests/wycheproof.rs` (invalid keys only) |
+| `mlkem_{512,768,1024}_semi_expanded_decaps_test.json` | `ml_kem::ml_kem_{512,768,1024}_decapsulation_vectors` in `tests/wycheproof.rs` |
+| `mlkem_{512,768,1024}_encaps_test.json` | `ml_kem::ml_kem_{512,768,1024}_encapsulation_rejects_invalid_keys` in `tests/wycheproof.rs` (invalid keys only) |
 | `rsa_signature_{2048,3072,4096,8192}_sha256_test.json` | `rsa_signatures::rs256_verify_vectors` in `tests/wycheproof.rs` |
 | `rsa_signature_2048_sha{224,384,512}_test.json` | `rsa_signatures::rs256_rejects_other_hashes` in `tests/wycheproof.rs` (`valid` cases only) |
 | `rsa_pkcs1_{2048,3072,4096}_sig_gen_test.json` | `rsa_signatures::rs256_sign_vectors` in `tests/wycheproof.rs` |
@@ -104,9 +104,10 @@ Only what the public API cannot express is skipped.
   be rejected. Their `invalid` cases include signatures that are deliberately
   correct for SHA-256 or a 32-byte salt.
 - **ML-DSA** — `cas_lib::pqc::cas_ml_dsa` (ML-DSA-44, -65 and -87) uses the pure (non-prehashed)
-  external interface, and deterministic signing with an empty context. Cases
-  with a non-empty `ctx`, a precomputed `mu`, or a randomized (hedged)
-  signature cannot be expressed through that API.
+  external interface and deterministic signing. Cases with a `ctx` run through
+  `sign_message_with_context` / `verify_signature_with_context`. Cases with a
+  precomputed `mu`, or a randomized (hedged) signature, cannot be expressed
+  through that API.
 
 `CASRSA::sign` / `verify` are RSASSA-PKCS1-v1_5 with SHA-256 (RS256) and
 `sign_pss` / `verify_pss` are RSASSA-PSS with SHA-256, MGF1-SHA-256 and a

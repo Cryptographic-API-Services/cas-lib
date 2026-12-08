@@ -1581,34 +1581,50 @@ fn main() {
 
 ## Post-Quantum (ML-KEM, ML-DSA, SLH-DSA)
 
-The `pqc` module exposes free functions (not trait methods) for NIST's
-post-quantum standards. Keys, ciphertexts, and signatures are raw bytes.
+The `pqc` module covers NIST's post-quantum standards in every parameter set.
+Each set is a unit struct implementing its scheme's trait (`CASMlKem`,
+`CASMlDsa`, `CASSlhDsa`), so code that works with any set takes a type
+parameter. Keys, ciphertexts, and signatures are raw bytes.
 
 The RustCrypto `ml-kem`, `ml-dsa` and `slh-dsa` crates underneath are pre-1.0 and
 have not been independently audited. The result structs (`MlKemKeyPair` and the
 rest) hold `Vec<u8>` fields and are not FFI types: copy the fields out rather than
 passing a struct across an FFI boundary by value.
 
-### ML-KEM-1024 (FIPS 203)
+### ML-KEM-512 / ML-KEM-768 / ML-KEM-1024 (FIPS 203)
 
 ML-KEM is a key-encapsulation mechanism: the sender encapsulates to the
 recipient's public key, producing a ciphertext and a 32-byte shared secret; the
 recipient decapsulates the ciphertext to recover the same secret. Use the shared
 secret as a symmetric key, for example with AES-256-GCM.
 
+| Struct | NIST category | Public key | Secret key | Ciphertext |
+|---|---|---|---|---|
+| `CASMlKem512` | 1 | 800 bytes | 1632 bytes | 768 bytes |
+| `CASMlKem768` | 3 | 1184 bytes | 2400 bytes | 1088 bytes |
+| `CASMlKem1024` | 5 | 1568 bytes | 3168 bytes | 1568 bytes |
+
+ML-KEM-768 is the set most protocols use (TLS X25519MLKEM768, X-Wing). The
+secret key is the FIPS 203 expanded decapsulation key. Every key is checked
+before use (the FIPS 203 modulus check on public keys and hash check on secret
+keys), and one that fails returns `CasError::InvalidKey`, as does a key of
+another parameter set. A tampered ciphertext is not an error: it decapsulates to
+a different, unrelated secret (implicit rejection), so authenticate whatever the
+secret protects, as AES-GCM does below.
+
 ```rust
-use cas_lib::pqc::ml_kem::{ml_kem_1024_decapsulate, ml_kem_1024_encapsulate, ml_kem_1024_generate};
+use cas_lib::pqc::cas_ml_kem::{CASMlKem, CASMlKem768};
 use cas_lib::symmetric::{aes::CASAES256, cas_symmetric_encryption::CASAES256Encryption};
 
 fn main() {
     // Recipient generates a key pair and publishes the public key.
-    let recipient = ml_kem_1024_generate();
+    let recipient = CASMlKem768::generate_key_pair();
 
     // Sender encapsulates: the ciphertext goes to the recipient, the secret stays local.
-    let encap = ml_kem_1024_encapsulate(recipient.public_key).unwrap();
+    let encap = CASMlKem768::encapsulate(recipient.public_key).unwrap();
 
     // Recipient recovers the same shared secret.
-    let shared_secret = ml_kem_1024_decapsulate(recipient.secret_key, encap.ciphertext).unwrap();
+    let shared_secret = CASMlKem768::decapsulate(recipient.secret_key, encap.ciphertext).unwrap();
     assert_eq!(shared_secret, encap.shared_secret);
 
     // The 32-byte secret works directly as an AES-256 key.
@@ -1620,6 +1636,30 @@ fn main() {
     println!("encrypted {} bytes", ciphertext.len());
 }
 ```
+
+Code that works with any parameter set takes a `CASMlKem` type parameter:
+
+```rust
+use cas_lib::pqc::cas_ml_kem::{CASMlKem, CASMlKem1024, CASMlKem512, CASMlKem768};
+
+fn exchange<M: CASMlKem>(name: &str) {
+    let keys = M::generate_key_pair();
+    let encap = M::encapsulate(keys.public_key).unwrap();
+    let shared_secret = M::decapsulate(keys.secret_key, encap.ciphertext.clone()).unwrap();
+    assert_eq!(shared_secret, encap.shared_secret);
+    println!("{name}: {} byte ciphertext", encap.ciphertext.len());
+}
+
+fn main() {
+    exchange::<CASMlKem512>("ML-KEM-512");
+    exchange::<CASMlKem768>("ML-KEM-768");
+    exchange::<CASMlKem1024>("ML-KEM-1024");
+}
+```
+
+The free functions in `cas_lib::pqc::ml_kem` (`ml_kem_1024_generate`,
+`ml_kem_1024_encapsulate`, `ml_kem_1024_decapsulate`) are deprecated aliases for
+`CASMlKem1024`, with the same key format.
 
 ### ML-DSA-44 / ML-DSA-65 / ML-DSA-87 (FIPS 204)
 
@@ -1635,8 +1675,10 @@ RustCrypto `ml-dsa` crate:
 | `CASMlDsa87` | 5 | 2592 bytes | 4627 bytes |
 
 The signing key is serialized as its 32-byte seed in every parameter set.
-Signing is deterministic with an empty context. Keys and signatures are not
-interchangeable between parameter sets.
+Signing is deterministic. `sign_message` and `verify_signature` use an empty
+context string; to bind a signature to its purpose, see
+[Context strings](#context-strings-ml-dsa-and-slh-dsa). Keys and signatures are
+not interchangeable between parameter sets.
 
 ```rust
 use cas_lib::pqc::cas_ml_dsa::{CASMlDsa, CASMlDsa65};
@@ -1691,25 +1733,103 @@ fn main() {
 The free functions in `cas_lib::pqc::ml_dsa` (`generate_signing_and_verification_key`,
 `sign_message`, `verify_signature`) are deprecated aliases for `CASMlDsa65`.
 
-### SLH-DSA-SHAKE-128f (FIPS 205)
+### SLH-DSA (FIPS 205)
 
 SLH-DSA is a stateless hash-based signature scheme. It relies only on the
 security of the underlying hash function, which makes it a conservative choice,
-at the cost of much larger signatures than ML-DSA. The API is the same shape as
-ML-DSA.
+at the cost of much larger signatures than ML-DSA. All 12 FIPS 205 parameter
+sets are unit structs implementing the `CASSlhDsa` trait, which has the same
+shape as `CASMlDsa`. A set is a hash family (SHA-2 or SHAKE), a security
+category, and a trade-off: `s` sets have small signatures and slow signing, `f`
+sets sign quickly with larger signatures. Verification is fast in all of them.
+
+| Structs | NIST category | Signing key | Verification key | Signature (`s` / `f`) |
+|---|---|---|---|---|
+| `CASSlhDsaSha2_128s`, `CASSlhDsaSha2_128f`, `CASSlhDsaShake128s`, `CASSlhDsaShake128f` | 1 | 64 bytes | 32 bytes | 7856 / 17088 bytes |
+| `CASSlhDsaSha2_192s`, `CASSlhDsaSha2_192f`, `CASSlhDsaShake192s`, `CASSlhDsaShake192f` | 3 | 96 bytes | 48 bytes | 16224 / 35664 bytes |
+| `CASSlhDsaSha2_256s`, `CASSlhDsaSha2_256f`, `CASSlhDsaShake256s`, `CASSlhDsaShake256f` | 5 | 128 bytes | 64 bytes | 29792 / 49856 bytes |
+
+Keys use the FIPS 205 encodings, and signing is deterministic. Keys and
+signatures are not interchangeable between parameter sets.
 
 ```rust
-use cas_lib::pqc::slh_dsa::{generate_signing_and_verification_key, sign_message, verify_signature};
+use cas_lib::pqc::cas_slh_dsa::{CASSlhDsa, CASSlhDsaSha2_128s};
 
 fn main() {
-    let key_pair = generate_signing_and_verification_key();
+    let key_pair = CASSlhDsaSha2_128s::generate_signing_and_verification_key();
     let message: Vec<u8> = std::fs::read("message.txt").unwrap();
 
-    let signature = sign_message(message.clone(), key_pair.signing_key).unwrap();
-    println!("signature length: {}", signature.len());
+    let signature = CASSlhDsaSha2_128s::sign_message(message.clone(), key_pair.signing_key).unwrap();
+    println!("signature length: {}", signature.len()); // 7856
 
-    let is_valid = verify_signature(message, signature, key_pair.verification_key).unwrap();
+    let is_valid =
+        CASSlhDsaSha2_128s::verify_signature(message, signature, key_pair.verification_key).unwrap();
     println!("signature valid: {}", is_valid); // true
+}
+```
+
+The free functions in `cas_lib::pqc::slh_dsa` (`generate_signing_and_verification_key`,
+`sign_message`, `verify_signature`) are deprecated aliases for `CASSlhDsaShake128f`.
+
+### Context strings (ML-DSA and SLH-DSA)
+
+FIPS 204 and FIPS 205 let a signature be bound to a context string of up to 255
+bytes (`MAX_CONTEXT_LEN`). A signature made with `sign_message_with_context`
+verifies only through `verify_signature_with_context` with the same context, so
+a signature made for one purpose can't be passed off as another. An empty
+context gives the same signatures as `sign_message` / `verify_signature`. A
+context longer than 255 bytes returns `CasError::InvalidParameters`.
+
+```rust
+use cas_lib::error::CasError;
+use cas_lib::pqc::cas_ml_dsa::{CASMlDsa, CASMlDsa87};
+use cas_lib::pqc::cas_slh_dsa::{CASSlhDsa, CASSlhDsaShake256f};
+
+fn main() {
+    let firmware = b"firmware image".to_vec();
+    let context = b"my-app/v1 firmware".to_vec();
+
+    let ml_dsa = CASMlDsa87::generate_signing_and_verification_key();
+    let signature = CASMlDsa87::sign_message_with_context(
+        firmware.clone(),
+        context.clone(),
+        ml_dsa.signing_key.clone(),
+    )
+    .unwrap();
+
+    // It verifies under its own context ...
+    let vk = ml_dsa.verification_key;
+    assert!(CASMlDsa87::verify_signature_with_context(
+        firmware.clone(), signature.clone(), context.clone(), vk.clone()
+    )
+    .unwrap());
+    // ... but not under another one, or none.
+    assert!(!CASMlDsa87::verify_signature_with_context(
+        firmware.clone(), signature.clone(), b"my-app/v1 config".to_vec(), vk.clone()
+    )
+    .unwrap());
+    assert!(!CASMlDsa87::verify_signature(firmware.clone(), signature, vk).unwrap());
+
+    // SLH-DSA takes the same arguments.
+    let slh_dsa = CASSlhDsaShake256f::generate_signing_and_verification_key();
+    let signature = CASSlhDsaShake256f::sign_message_with_context(
+        firmware.clone(),
+        context.clone(),
+        slh_dsa.signing_key,
+    )
+    .unwrap();
+    let is_valid = CASSlhDsaShake256f::verify_signature_with_context(
+        firmware.clone(), signature, context, slh_dsa.verification_key
+    )
+    .unwrap();
+    println!("slh-dsa valid: {}", is_valid); // true
+
+    // Contexts are at most 255 bytes.
+    let too_long = vec![0u8; CASMlDsa87::MAX_CONTEXT_LEN + 1];
+    assert_eq!(
+        CASMlDsa87::sign_message_with_context(firmware, too_long, ml_dsa.signing_key),
+        Err(CasError::InvalidParameters)
+    );
 }
 ```
 
@@ -1734,7 +1854,7 @@ This example uses the [`zeroize`](https://crates.io/crates/zeroize) crate
 directly; add it with `cargo add zeroize`.
 
 ```rust
-use cas_lib::pqc::ml_kem::{ml_kem_1024_decapsulate, ml_kem_1024_encapsulate, ml_kem_1024_generate};
+use cas_lib::pqc::cas_ml_kem::{CASMlKem, CASMlKem1024};
 use cas_lib::symmetric::{aes::CASAES256, cas_symmetric_encryption::CASAES256Encryption};
 use zeroize::{Zeroize, Zeroizing};
 
@@ -1751,12 +1871,12 @@ fn main() {
     println!("encrypted {} bytes", ciphertext.len());
 
     // Secret fields are redacted when a result struct is logged.
-    let mut recipient = ml_kem_1024_generate();
+    let mut recipient = CASMlKem1024::generate_key_pair();
     println!("{:?}", recipient); // MlKemKeyPair { secret_key: [REDACTED; 3168 bytes], public_key: [...] }
 
-    let mut encap = ml_kem_1024_encapsulate(recipient.public_key.clone()).unwrap();
+    let mut encap = CASMlKem1024::encapsulate(recipient.public_key.clone()).unwrap();
     let mut shared_secret =
-        ml_kem_1024_decapsulate(recipient.secret_key.clone(), encap.ciphertext.clone()).unwrap();
+        CASMlKem1024::decapsulate(recipient.secret_key.clone(), encap.ciphertext.clone()).unwrap();
     assert_eq!(shared_secret, encap.shared_secret);
 
     // Wipe the secrets explicitly once they are no longer needed.
