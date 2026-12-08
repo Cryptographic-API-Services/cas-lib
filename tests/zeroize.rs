@@ -12,7 +12,8 @@ mod zeroize_tests {
     use cas_lib::pqc::cas_pqc::{
         MlDsaKeyPair, MlKemEncapResult, MlKemKeyPair, MlKemSharedSecret, SlhDsaKeyPair,
     };
-    use cas_lib::pqc::{ml_dsa, ml_kem, slh_dsa};
+    use cas_lib::pqc::{ml_kem, slh_dsa};
+    use cas_lib::pqc::cas_ml_dsa::{CASMlDsa, CASMlDsa65};
     use cas_lib::signatures::ed25519::{
         ed25519_sign_with_key_pair, ed25519_verify_with_key_pair, ed25519_verify_with_public_key,
         get_ed25519_key_pair,
@@ -120,7 +121,7 @@ mod zeroize_tests {
         // An SLH-DSA-SHAKE-128f signing key is `SK.seed (16) || SK.prf (16) || PK`.
         assert_redacted(&slh, &slh.signing_key, &slh.signing_key[..32]);
 
-        let mldsa = ml_dsa::generate_signing_and_verification_key();
+        let mldsa = CASMlDsa65::generate_signing_and_verification_key();
         // An ML-DSA signing key is serialized as its 32-byte seed: all secret.
         assert_redacted(&mldsa, &mldsa.signing_key, &mldsa.signing_key);
     }
@@ -131,7 +132,7 @@ mod zeroize_tests {
         let mut encap = ml_kem::ml_kem_1024_encapsulate(kem_pair.public_key.clone()).unwrap();
         let mut shared = MlKemSharedSecret { shared_secret: encap.shared_secret.clone() };
         let mut slh = slh_dsa::generate_signing_and_verification_key();
-        let mut mldsa = ml_dsa::generate_signing_and_verification_key();
+        let mut mldsa = CASMlDsa65::generate_signing_and_verification_key();
 
         kem_pair.zeroize();
         encap.zeroize();
@@ -144,6 +145,41 @@ mod zeroize_tests {
         assert!(shared.shared_secret.is_empty());
         assert!(slh.signing_key.is_empty() && slh.verification_key.is_empty());
         assert!(mldsa.signing_key.is_empty() && mldsa.verification_key.is_empty());
+    }
+
+    /// `EcKeyPair` (ECDSA and ECDH) redacts the private key PEM in `Debug`,
+    /// still prints the public key, and zeroizes both fields.
+    #[test]
+    fn ec_key_pairs_redact_and_zeroize() {
+        use cas_lib::ecc::cas_ecdh::{CASEcdh, CASEcdhP521};
+        use cas_lib::ecc::cas_ecdsa::{CASEcdsa, CASEcdsaP256};
+        use cas_lib::ecc::types::EcKeyPair;
+
+        let known = EcKeyPair { private_key: "PRIVATE-PEM".to_string(), public_key: "PUBLIC-PEM".to_string() };
+        assert_eq!(
+            format!("{:?}", known),
+            "EcKeyPair { private_key: [REDACTED; 11 bytes], public_key: \"PUBLIC-PEM\" }"
+        );
+
+        for mut pair in [CASEcdsaP256::generate_key_pair().unwrap(), CASEcdhP521::generate_key_pair().unwrap()] {
+            // Exactly the redaction marker and the public key: nothing else of
+            // the private key can be in the output. (Its PKCS#8 body shares the
+            // algorithm identifier and the embedded public key with the SPKI
+            // public key, so a substring search of it would be meaningless.)
+            assert_eq!(
+                format!("{:?}", pair),
+                format!(
+                    "EcKeyPair {{ private_key: [REDACTED; {} bytes], public_key: {:?} }}",
+                    pair.private_key.len(),
+                    pair.public_key
+                )
+            );
+            let pretty = format!("{:#?}", pair);
+            assert!(pretty.contains("REDACTED") && !pretty.contains(pair.private_key.as_str()), "{pretty}");
+
+            pair.zeroize();
+            assert!(pair.private_key.is_empty() && pair.public_key.is_empty());
+        }
     }
 
     #[test]

@@ -41,6 +41,11 @@ Wycheproof is licensed under the Apache License 2.0; see
 | `hkdf_sha256_test.json`, `hkdf_sha512_test.json` | `hkdf` in `tests/wycheproof.rs` (`derive`, and `extract` + `expand`) |
 | `x25519_test.json` | `x25519` in `tests/wycheproof.rs` |
 | `ed25519_test.json` | `ed25519` in `tests/wycheproof.rs` |
+| `ecdsa_secp{256r1_sha256,384r1_sha384,521r1_sha512,256k1_sha256}_test.json` | `ecdsa::*_der_vectors` in `tests/wycheproof.rs` (`verify_der`) |
+| `ecdsa_secp{256r1_sha256,384r1_sha384,521r1_sha512,256k1_sha256}_p1363_test.json` | `ecdsa::*_p1363_vectors` in `tests/wycheproof.rs` (`verify`) |
+| `ecdsa_secp256k1_sha256_bitcoin_test.json` | `ecdsa::secp256k1_bitcoin_low_s_vectors` in `tests/wycheproof.rs` (`verify_der_low_s`) |
+| `ecdh_secp{256r1,384r1,521r1}_pem_test.json` | `ecdh::p{256,384,521}_vectors` in `tests/wycheproof.rs` |
+| `ecdh_secp256k1_test.json` | `ecdh::secp256k1_vectors` in `tests/wycheproof.rs` (private scalar wrapped in PKCS#8, SPKI DER armored as PEM) |
 | `mlkem_1024_semi_expanded_decaps_test.json` | `ml_kem_1024` in `tests/wycheproof.rs` |
 | `mlkem_1024_encaps_test.json` | `ml_kem_1024` in `tests/wycheproof.rs` (invalid keys only) |
 | `rsa_signature_{2048,3072,4096,8192}_sha256_test.json` | `rsa_signatures::rs256_verify_vectors` in `tests/wycheproof.rs` |
@@ -50,8 +55,8 @@ Wycheproof is licensed under the Apache License 2.0; see
 | `rsa_pss_2048_sha256_mgf1_0_test.json` | `rsa_signatures::ps256_rejects_other_salt_lengths` in `tests/wycheproof.rs` (`valid` cases only) |
 | `aes_wrap_test.json` | `aes_kw_wycheproof_vectors` in [`tests/aes_kw.rs`](../../aes_kw.rs) |
 | `aes_kwp_test.json` | `aes_kwp_wycheproof_vectors` in [`tests/aes_kw.rs`](../../aes_kw.rs) |
-| `mldsa_65_sign_seed_test.json` | `ml_dsa_kat::sign_seed_vectors_reproduce_signatures` in [`tests/pqc.rs`](../../pqc.rs) |
-| `mldsa_65_verify_test.json` | `ml_dsa_kat::verify_vectors_accept_valid_reject_invalid` in [`tests/pqc.rs`](../../pqc.rs) |
+| `mldsa_{44,65,87}_sign_seed_test.json` | `ml_dsa_kat::ml_dsa_{44,65,87}_sign_seed` in [`tests/pqc.rs`](../../pqc.rs) |
+| `mldsa_{44,65,87}_verify_test.json` | `ml_dsa_kat::ml_dsa_{44,65,87}_verify` in [`tests/pqc.rs`](../../pqc.rs) |
 
 Every test in `tests/wycheproof.rs` asserts that the cases it ran plus the cases
 it skipped equal the file's `numberOfTests`, and prints both counts (visible
@@ -65,6 +70,15 @@ correct output: X25519 `acceptable` cases must still produce the expected
 shared secret. The exception is a low-order public key, whose expected shared
 secret is all zeros (Wycheproof flag `ZeroSharedSecret`): `diffie_hellman`
 rejects those, and the test requires `CasError::InvalidKey` for them.
+
+ECDSA files have only `valid` and `invalid` cases. For ECDH, `acceptable`
+cases (compressed points, unusual but harmless encodings) may be rejected, but
+if `diffie_hellman` accepts one it must return the expected shared secret.
+
+secp256k1 high-S signatures are `valid` in the plain and `_p1363` files
+(standard ECDSA) and `invalid` in the `_bitcoin` file (BIP-62 / BIP-146). The
+plain files therefore run against `verify` / `verify_der`, which accept them,
+and the bitcoin file against `verify_der_low_s`, which rejects them.
 
 ## Skipped cases
 
@@ -89,7 +103,7 @@ Only what the public API cannot express is skipped.
   `rsa_pss_2048_sha256_mgf1_0`) — only their `valid` cases run, and each must
   be rejected. Their `invalid` cases include signatures that are deliberately
   correct for SHA-256 or a 32-byte salt.
-- **ML-DSA** — `cas_lib::pqc::ml_dsa` uses ML-DSA-65, the pure (non-prehashed)
+- **ML-DSA** — `cas_lib::pqc::cas_ml_dsa` (ML-DSA-44, -65 and -87) uses the pure (non-prehashed)
   external interface, and deterministic signing with an empty context. Cases
   with a non-empty `ctx`, a precomputed `mu`, or a randomized (hedged)
   signature cannot be expressed through that API.
@@ -110,14 +124,21 @@ to, so deterministic signing must reproduce the expected `sig` byte for byte.
   AES-256-GCM. The `hpke_x25519_*` files have no group with that combination.
 - **ML-KEM seed-form files** (`mlkem_1024_test.json`, `mlkem_1024_keygen_seed_test.json`)
   — the API takes the expanded 3168-byte key and has no seed-based key generation.
-- **Other ML-DSA files** (`mldsa_65_sign_noseed`, ML-DSA-44 / 87) — the API is
-  seed-based and exposes only ML-DSA-65.
+- **ML-DSA `sign_noseed` files** (`mldsa_{44,65,87}_sign_noseed`) — the API is
+  seed-based, and these files give only the expanded private key.
 - **RSA 1024 / 1536-bit `sig_gen` files** — below the 2048-bit minimum.
 - **Other RSA hash, MGF and salt variants** (`rsa_signature_*` for SHA-1,
   SHA-3, SHA-512/t, and 3072/4096-bit non-SHA-256; `rsa_pss_*` other than
   SHA-256 / MGF1-SHA-256 with a 32-byte salt, including the `_params` files)
   and **RSA-OAEP** — the library exposes only RS256 and PS256 signatures and
   no RSA encryption.
+- **ECDSA with other hashes** (`ecdsa_*_sha3_*`, `_shake*`, `_sha512` for
+  P-256 and secp256k1, `_sha256` / `_sha512` for P-384) — each curve signs
+  and verifies with one hash only: SHA-256 for P-256 and secp256k1, SHA-384
+  for P-384, SHA-512 for P-521.
+- **ECDH `_ecpoint` and `_webcrypto` files**, and the `asn` files for the
+  NIST curves — the API takes PEM, and the `_pem` files hold the same cases
+  in that form. secp256k1 has no `_pem` file, so its `asn` file is used.
 - **PBKDF2** — the library uses HMAC-SHA3-256; Wycheproof has PBKDF2 vectors
   for HMAC-SHA1/224/256/384/512 only.
 - **HKDF-SHA1 / SHA-384** — the `kdf` module exposes only HKDF-SHA256 and
