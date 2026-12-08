@@ -34,6 +34,7 @@ cargo run
 - [Message Authentication (HMAC)](#message-authentication-hmac)
 - [Message Authentication (CMAC)](#message-authentication-cmac)
 - [Key Derivation (HKDF)](#key-derivation-hkdf)
+- [Random Bytes](#random-bytes)
 - [Hybrid (HPKE)](#hybrid-hpke)
 - [Sponges (ASCON-AEAD)](#sponges-ascon-aead)
 - [Compression (Zstandard)](#compression-zstandard)
@@ -1160,10 +1161,12 @@ use cas_lib::message::{
     cas_hmac::CASHMAC,
     hmac::{HMACSha256, HMACSha3_256, HMACSha512},
 };
+use cas_lib::random::os_random::random_bytes;
 
 fn main() {
-    // Shared secret key and the message bytes (read a file here in practice).
-    let key: Vec<u8> = vec![0x0b; 32];
+    // A random 32-byte shared key (see Random Bytes), and the message bytes
+    // (read a file here in practice).
+    let key: Vec<u8> = random_bytes(32).unwrap();
     let message: Vec<u8> = b"message to authenticate".to_vec();
 
     // Produce an authentication tag (HMAC-SHA-256).
@@ -1195,7 +1198,8 @@ cipher instead of a hash. `CMACAES128` takes a 16-byte key and `CMACAES256` a
 `sign` returns `CasError::InvalidKey` for a key of the wrong length, and
 `verify` compares the full tag in constant time (a truncated or tampered tag
 verifies as `false`). Any uniformly random key of the right length works, for
-example one from the AES key generators.
+example one from the AES key generators or from
+[`random_bytes`](#random-bytes).
 
 ```rust
 use cas_lib::message::{cmac::CASCMAC, cas_cmac::{CMACAES128, CMACAES256}};
@@ -1271,6 +1275,44 @@ fn main() {
     // Lengths outside 1..=MAX_OUTPUT_LEN are rejected.
     assert_eq!(CASHkdfSha256::MAX_OUTPUT_LEN, 8160);
     assert!(CASHkdfSha256::derive(Vec::new(), vec![1], Vec::new(), 8161).is_err());
+}
+```
+
+## Random Bytes
+
+`random_bytes(length)` returns `length` bytes from the operating system's random
+number generator (`getrandom`), the same source the library uses for its own
+keys, nonces and salts. Use it for keys you pass to an algorithm yourself, such
+as HMAC, CMAC and HKDF keys, instead of deriving them from a password or other
+string (to derive a key from a password, use [Argon2](#argon2)).
+
+- A `length` of 0 returns an empty `Vec`.
+- More than `MAX_RANDOM_BYTES` (1 MiB) returns `CasError::InvalidParameters`.
+  Call it again for more.
+- If the operating system's random number generator fails, it returns
+  `CasError::RngFailed` instead of panicking.
+
+A key it returns is a secret you own: zeroize it when done (see
+[Handling Secret Key Material](#handling-secret-key-material)).
+
+```rust
+use cas_lib::error::CasError;
+use cas_lib::message::{cas_hmac::CASHMAC, hmac::HMACSha512};
+use cas_lib::random::os_random::{random_bytes, MAX_RANDOM_BYTES};
+
+fn main() {
+    // A 64-byte HMAC-SHA-512 key.
+    let key = random_bytes(64).unwrap();
+    let tag = HMACSha512::sign(key.clone(), b"message".to_vec()).unwrap();
+    println!("valid: {}", HMACSha512::verify(key, b"message".to_vec(), tag).unwrap()); // true
+
+    // A 16-byte HKDF salt, stored next to the data (it isn't secret).
+    let salt = random_bytes(16).unwrap();
+    println!("salt: {} bytes", salt.len()); // 16
+
+    // Zero bytes is an empty Vec; more than MAX_RANDOM_BYTES (1 MiB) is rejected.
+    assert!(random_bytes(0).unwrap().is_empty());
+    assert_eq!(random_bytes(MAX_RANDOM_BYTES + 1), Err(CasError::InvalidParameters));
 }
 ```
 

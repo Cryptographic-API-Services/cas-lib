@@ -43,6 +43,12 @@ pub mod kdf {
     pub mod hkdf;
 }
 
+/// Random bytes from the operating system's random number generator, for keys
+/// the caller supplies (HMAC, CMAC, HKDF and others).
+pub mod random {
+    pub mod os_random;
+}
+
 pub mod key_exchange {
     pub mod cas_key_exchange;
     pub mod x25519;
