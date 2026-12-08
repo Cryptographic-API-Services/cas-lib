@@ -113,8 +113,10 @@ mod tests {
 
     #[test]
     fn key_and_nonce_lengths() {
-        fn check<A: CASAeadSeal>(key: usize, nonce: usize) {
-            assert_eq!((A::KEY_LEN, A::NONCE_LEN), (key, nonce));
+        // Not `key` / `nonce`: CodeQL treats arguments with those names as
+        // key and nonce material, and these are lengths.
+        fn check<A: CASAeadSeal>(key_len: usize, nonce_len: usize) {
+            assert_eq!((A::KEY_LEN, A::NONCE_LEN), (key_len, nonce_len));
         }
         check::<CASXChacha20Poly1305>(32, 24);
         check::<CASXAES256Gcm>(32, 24);
