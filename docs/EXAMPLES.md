@@ -766,6 +766,67 @@ fn main() {
     let aad = Some(b"record 7".to_vec());
     let sealed = CASAES256SivCmac::seal(key.clone(), b"secret".to_vec(), aad.clone()).unwrap();
     println!("{}", String::from_utf8(CASAES256SivCmac::open(key, sealed, aad).unwrap()).unwrap());
+### Streaming AEAD (STREAM)
+
+`seal` needs the whole message in memory. For large files or uploads,
+`cas_lib::symmetric::stream` encrypts chunk by chunk with the STREAM
+construction (STREAM-BE32) over AES-256-GCM, ChaCha20-Poly1305 or
+XChaCha20-Poly1305 (`CASStreamCipher`, 32-byte key). Each chunk is
+authenticated with its position and whether it is the last, so chunks can't be
+reordered, dropped or duplicated, and a stream cut short fails to decrypt.
+
+- `CASStreamEncryptor::new(cipher, key, chunk_size)` returns the encryptor and
+  a random header (7 bytes, or 19 for XChaCha20-Poly1305) to write first.
+  `encrypt_next` takes exactly `chunk_size` bytes; `encrypt_last` takes the
+  final 0 to `chunk_size` bytes and consumes the encryptor. Each returns
+  `ciphertext || tag` (16 bytes of tag).
+- `CASStreamDecryptor::new(cipher, key, header, chunk_size)` mirrors it:
+  `decrypt_next` takes `chunk_size + 16` bytes, and `decrypt_last` the final
+  chunk. The stream is only complete once `decrypt_last` succeeds; after any
+  error the decryptor refuses every further chunk.
+
+A serialized stream is `header || chunk || chunk || ...`, every chunk but the
+last `chunk_size + 16` bytes long, so a reader takes that many bytes at a time
+and treats the chunk at the end of the input as the last. Both sides must use
+the same `chunk_size` (1 byte to 16 MiB); it isn't stored in the stream.
+
+```rust
+use cas_lib::random::os_random::random_bytes;
+use cas_lib::symmetric::stream::{
+    CASStreamCipher, CASStreamDecryptor, CASStreamEncryptor, STREAM_TAG_LEN,
+};
+
+const CHUNK: usize = 64 * 1024;
+
+fn main() {
+    let key = random_bytes(CASStreamCipher::KEY_LEN).unwrap();
+    let file_bytes: Vec<u8> = std::fs::read("file_a.docx").unwrap();
+    let cipher = CASStreamCipher::XChaCha20Poly1305;
+
+    // Encrypt: the header, then one sealed chunk per CHUNK bytes of input.
+    let (mut encryptor, header) = CASStreamEncryptor::new(cipher, key.clone(), CHUNK).unwrap();
+    let mut stream = header;
+    let mut chunks = file_bytes.chunks(CHUNK).peekable();
+    loop {
+        let chunk = chunks.next().unwrap_or(&[]).to_vec();
+        if chunks.peek().is_none() || chunk.len() < CHUNK {
+            stream.extend(encryptor.encrypt_last(chunk).unwrap());
+            break;
+        }
+        stream.extend(encryptor.encrypt_next(chunk).unwrap());
+    }
+
+    // Decrypt: split the same way; the chunk at the end is the last.
+    let (header, body) = stream.split_at(cipher.header_len());
+    let mut decryptor = CASStreamDecryptor::new(cipher, key, header.to_vec(), CHUNK).unwrap();
+    let sealed: Vec<&[u8]> = body.chunks(CHUNK + STREAM_TAG_LEN).collect();
+    let mut plaintext = Vec::new();
+    for chunk in &sealed[..sealed.len() - 1] {
+        plaintext.extend(decryptor.decrypt_next(chunk.to_vec()).unwrap());
+    }
+    plaintext.extend(decryptor.decrypt_last(sealed[sealed.len() - 1].to_vec()).unwrap());
+    assert_eq!(plaintext, file_bytes);
+    println!("{} bytes through {} chunks", plaintext.len(), sealed.len());
 }
 ```
 
