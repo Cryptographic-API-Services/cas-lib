@@ -745,7 +745,8 @@ fn main() {
 ## Hashers
 
 The hashers module provides SHA-3, SHA-2 and BLAKE2 digests (256- and 512-bit)
-via the `CASHasher` trait. The example below uses `CASSHA`, which is SHA-3
+via the `CASHasher` trait, and every SHA-2 and SHA-3 width plus Ascon-Hash256
+via the `CASDigest` trait (see [Every width](#every-width-casdigest)). The example below uses `CASSHA`, which is SHA-3
 (FIPS 202): `hash_256` / `verify_256` use SHA3-256 and `hash_512` / `verify_512`
 use SHA3-512. These are not SHA-256 / SHA-512, so a `CASSHA` digest will not
 match a SHA-2 digest of the same data. A digest is deterministic, so hashing the
@@ -832,6 +833,66 @@ fn main() {
     let digest_512 = <CASBlake2 as CASHasher>::hash_512(file_bytes.clone());
     println!("blake2b-512 length: {}", digest_512.len()); // 64
     println!("verify_512: {}", <CASBlake2 as CASHasher>::verify_512(digest_512, file_bytes)); // true
+}
+```
+
+### Every width (`CASDigest`)
+
+`CASDigest` has one unit struct per algorithm and output width, so a family
+doesn't need a 256- and a 512-bit variant. Each struct has `OUTPUT_LEN`,
+`hash(data)` and `verify(digest, data)`. `verify` compares in constant time and
+returns `false` for a digest of the wrong length. The structs for the widths
+`CASHasher` already has give the same digests (`CASSha256::hash` is
+`CASSHA2::hash_256`).
+
+| Struct | Algorithm | Digest length |
+|---|---|---|
+| `CASSha224`, `CASSha256`, `CASSha384`, `CASSha512` | SHA-224 / 256 / 384 / 512 (FIPS 180-4) | 28 / 32 / 48 / 64 bytes |
+| `CASSha512_224`, `CASSha512_256` | SHA-512/224, SHA-512/256 (FIPS 180-4) | 28 / 32 bytes |
+| `CASSha3_224`, `CASSha3_256`, `CASSha3_384`, `CASSha3_512` | SHA3-224 / 256 / 384 / 512 (FIPS 202) | 28 / 32 / 48 / 64 bytes |
+| `CASBlake2s256`, `CASBlake2b512` | BLAKE2s-256, BLAKE2b-512 (RFC 7693) | 32 / 64 bytes |
+| `CASAsconHash256` | Ascon-Hash256 (NIST SP 800-232) | 32 bytes |
+
+SHA-384 is the hash in TLS 1.3's AES-256 suites and in ES384 / RS384 / PS384.
+SHA-512/256 is usually faster than SHA-256 on 64-bit CPUs without SHA
+instructions. Ascon-Hash256 pairs with [Ascon-AEAD128](#sponges-ascon-aead) on
+small devices.
+
+```rust
+use cas_lib::hashers::cas_digest::{
+    CASAsconHash256, CASDigest, CASSha384, CASSha3_224, CASSha512_256,
+};
+
+fn main() {
+    let data = b"abc".to_vec();
+
+    // SHA-384("abc") = cb00753f45a35e8bb5a03d699ac65007272c32ab0eded163...
+    let digest = CASSha384::hash(data.clone());
+    assert_eq!(digest.len(), CASSha384::OUTPUT_LEN); // 48
+    println!("sha-384 verify: {}", CASSha384::verify(digest, data.clone())); // true
+
+    println!("sha-512/256: {} bytes", CASSha512_256::hash(data.clone()).len()); // 32
+    println!("sha3-224: {} bytes", CASSha3_224::hash(data.clone()).len()); // 28
+
+    let ascon = CASAsconHash256::hash(data.clone());
+    // A digest of the wrong length never verifies.
+    println!("truncated verify: {}", CASAsconHash256::verify(ascon[..16].to_vec(), data)); // false
+}
+```
+
+Code that works with any of them takes a `CASDigest` type parameter:
+
+```rust
+use cas_lib::hashers::cas_digest::{CASDigest, CASSha256, CASSha3_256};
+
+fn fingerprint<D: CASDigest>(file: &[u8]) -> Vec<u8> {
+    D::hash(file.to_vec())
+}
+
+fn main() {
+    let file_bytes: Vec<u8> = std::fs::read("file_a.docx").unwrap();
+    println!("sha-256:  {} bytes", fingerprint::<CASSha256>(&file_bytes).len()); // 32
+    println!("sha3-256: {} bytes", fingerprint::<CASSha3_256>(&file_bytes).len()); // 32
 }
 ```
 

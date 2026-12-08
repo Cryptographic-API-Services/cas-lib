@@ -75,6 +75,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "ascon"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f5a0543d9a0a29ecb1d2046beb7547e97941de03228a3f31e15addfc78836049"
+
+[[package]]
 name = "ascon-aead"
 version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -92,6 +98,16 @@ name = "ascon-core"
 version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c90c8493a0b3bf8678a82f096821a2c527dd6344bbcef6265bfcc09745f44e24"
+
+[[package]]
+name = "ascon-hash256"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6a8cf2de4b7ef5c2905be32f5131622fae577842d82fd109069b0c1e4ca26a32"
+dependencies = [
+ "ascon",
+ "digest",
+]
 
 [[package]]
 name = "autocfg"
@@ -181,6 +197,7 @@ dependencies = [
  "aes-kw",
  "argon2",
  "ascon-aead",
+ "ascon-hash256",
  "bcrypt",
  "blake2",
  "chacha20poly1305",
