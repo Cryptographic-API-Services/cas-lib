@@ -229,7 +229,7 @@ There are two ways to encrypt with an AEAD:
 every AEAD. `aad` is optional additional authenticated data: it is not
 encrypted or stored in the output, but `open` fails unless it gets the same
 value. `None` is the same as empty AAD. `NONCE_LEN` gives the length of the
-nonce prefix. `open` rejects a blob that is too short to hold a nonce and a tag
+nonce prefix and `KEY_LEN` the key length. `open` rejects a blob that is too short to hold a nonce and a tag
 with `CasError::InvalidInput`, and a tampered blob or wrong AAD with
 `CasError::DecryptionFailed`.
 
@@ -665,6 +665,49 @@ fn main() {
     // The wrong AAD fails authentication.
     assert!(CASAES128SIV::decrypt_ciphertext_with_aad(key, nonce, ciphertext, b"x".to_vec())
         .is_err());
+}
+```
+
+### More AEAD modes (XChaCha20-Poly1305, XAES-256-GCM, AES-SIV, AES-CCM, AES-EAX, AES-OCB3)
+
+`cas_lib::symmetric::aead_modes` adds more modes, each a unit struct with only
+the recommended `seal` / `open` (`CASAeadSeal`) and a `generate_key()` that
+returns a random `KEY_LEN`-byte key:
+
+| Struct | Mode | Key | Nonce | Notes |
+|---|---|---|---|---|
+| `CASXChacha20Poly1305` | XChaCha20-Poly1305 | 32 | 24 | Random nonces are safe for any practical number of messages |
+| `CASXAES256Gcm` | XAES-256-GCM (C2SP) | 32 | 24 | The same, built on AES-256-GCM |
+| `CASAES128SivCmac`, `CASAES256SivCmac` | AES-SIV (RFC 5297) | 32 / 64 | 16 | Nonce-misuse resistant; the tag comes before the ciphertext |
+| `CASAES128Ccm`, `CASAES256Ccm` | AES-CCM, 16-byte tag | 16 / 32 | 12 | As in TLS 1.3; messages up to 16 MiB |
+| `CASAES128Eax`, `CASAES256Eax` | AES-EAX | 16 / 32 | 16 | |
+| `CASAES128Ocb3`, `CASAES256Ocb3` | AES-OCB3 (RFC 7253) | 16 / 32 | 12 | |
+
+Every tag is 16 bytes. For new designs prefer XChaCha20-Poly1305 or
+XAES-256-GCM: their 192-bit nonces remove the 2^32-message limit of the 96-bit
+ones. AES-SIV is deterministic for a given key, nonce and AAD, so reusing a
+nonce only reveals whether two messages are equal; `seal` still draws a fresh
+nonce. AES-CCM, AES-EAX and AES-OCB3 are here for protocols that require them.
+
+```rust
+use cas_lib::symmetric::aead_modes::{CASAES256SivCmac, CASXChacha20Poly1305};
+use cas_lib::symmetric::cas_symmetric_encryption::CASAeadSeal;
+
+fn main() {
+    let file_bytes: Vec<u8> = std::fs::read("file_a.docx").unwrap();
+
+    let key = CASXChacha20Poly1305::generate_key().unwrap();
+    let sealed = CASXChacha20Poly1305::seal(key.clone(), file_bytes.clone(), None).unwrap();
+    assert_eq!(sealed.len(), CASXChacha20Poly1305::NONCE_LEN + file_bytes.len() + 16);
+    let opened = CASXChacha20Poly1305::open(key, sealed, None).unwrap();
+    assert_eq!(opened, file_bytes);
+
+    // AES-256-SIV takes a 64-byte key.
+    let key = CASAES256SivCmac::generate_key().unwrap();
+    assert_eq!(key.len(), CASAES256SivCmac::KEY_LEN); // 64
+    let aad = Some(b"record 7".to_vec());
+    let sealed = CASAES256SivCmac::seal(key.clone(), b"secret".to_vec(), aad.clone()).unwrap();
+    println!("{}", String::from_utf8(CASAES256SivCmac::open(key, sealed, aad).unwrap()).unwrap());
 }
 ```
 

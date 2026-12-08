@@ -60,6 +60,7 @@ impl CASAsconAeadAad for AsconAead {
 
 impl CASAeadSeal for AsconAead {
     const NONCE_LEN: usize = ASCON_NONCE_LEN;
+    const KEY_LEN: usize = ASCON_KEY_LEN;
 
     /// Encrypts with Ascon-AEAD128 under a fresh random nonce and returns
     /// `nonce || ciphertext || tag`.

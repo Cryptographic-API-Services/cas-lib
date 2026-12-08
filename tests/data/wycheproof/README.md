@@ -36,6 +36,10 @@ Wycheproof is licensed under the Apache License 2.0; see
 | `aes_gcm_siv_test.json` | `aes_gcm_siv` in `tests/wycheproof.rs` (AAD and non-AAD APIs) |
 | `chacha20_poly1305_test.json` | `chacha20_poly1305` in `tests/wycheproof.rs` (AAD and non-AAD APIs) |
 | `ascon_sp800_232_aead128_test.json` | `ascon_aead128` in `tests/wycheproof.rs` (AAD and non-AAD APIs) |
+| `xchacha20_poly1305_test.json` | `aead_modes::xchacha20_poly1305_vectors` in `tests/wycheproof.rs` (through `open`; 192-bit nonces only) |
+| `aead_aes_siv_cmac_test.json` | `aead_modes::aes_siv_cmac_vectors` in `tests/wycheproof.rs` (through `open`; 256- and 512-bit keys, 128-bit nonces) |
+| `aes_ccm_test.json` | `aead_modes::aes_ccm_vectors` in `tests/wycheproof.rs` (through `open`; 96-bit nonces, 128-bit tags) |
+| `aes_eax_test.json` | `aead_modes::aes_eax_vectors` in `tests/wycheproof.rs` (through `open`; 128-bit nonces) |
 | `hmac_sha{256,384,512}_test.json`, `hmac_sha3_{256,384,512}_test.json` | `hmac` in `tests/wycheproof.rs` |
 | `aes_cmac_test.json` | `cmac` in `tests/wycheproof.rs` (AES-192 cases skipped: no AES-192 CMAC; invalid key sizes must return `InvalidKey`) |
 | `hkdf_sha256_test.json`, `hkdf_sha512_test.json` | `hkdf` in `tests/wycheproof.rs` (`derive`, and `extract` + `expand`) |

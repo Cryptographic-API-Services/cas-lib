@@ -158,6 +158,7 @@ impl CASAES128SIVAadEncryption for CASAES128SIV {
 
 impl CASAeadSeal for CASAES256SIV {
     const NONCE_LEN: usize = AES_SIV_NONCE_LEN;
+    const KEY_LEN: usize = 32;
 
     /// Encrypts with AES-256-GCM-SIV under a fresh random nonce and returns
     /// `nonce || ciphertext || tag`.
@@ -173,6 +174,7 @@ impl CASAeadSeal for CASAES256SIV {
 
 impl CASAeadSeal for CASAES128SIV {
     const NONCE_LEN: usize = AES_SIV_NONCE_LEN;
+    const KEY_LEN: usize = 16;
 
     /// Encrypts with AES-128-GCM-SIV under a fresh random nonce and returns
     /// `nonce || ciphertext || tag`.
