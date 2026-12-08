@@ -74,7 +74,7 @@ Registry PQC status as of the last review:
 
 ## This repository
 
-`cas-lib` holds the cryptographic implementations every other CAS package uses. The PQC functions are in [`src/pqc/`](src/pqc/) and wrap the RustCrypto `ml-kem`, `ml-dsa` and `slh-dsa` crates. Examples: [docs/EXAMPLES.md](docs/EXAMPLES.md), section "Post-Quantum (ML-KEM, ML-DSA, SLH-DSA)".
+`cas-lib` holds the cryptographic implementations every other CAS package uses. The PQC functions are in [`src/pqc/`](src/pqc/) and wrap the RustCrypto `ml-kem`, `ml-dsa` and `slh-dsa` crates. cas-lib provides every FIPS 203, 204 and 205 parameter set: ML-KEM-512/768/1024 (`CASMlKem`), ML-DSA-44/65/87 (`CASMlDsa`) and the 12 SLH-DSA sets (`CASSlhDsa`), with FIPS 204/205 context strings. The SDKs expose them as they adopt each cas-lib release. Examples: [docs/EXAMPLES.md](docs/EXAMPLES.md), section "Post-Quantum (ML-KEM, ML-DSA, SLH-DSA)".
 
 - **Published to:** [crates.io](https://crates.io/crates/cas-lib) via Trusted Publishing from [`.github/workflows/publish-main.yml`](.github/workflows/publish-main.yml). The crates.io trusted publisher is bound to that file name, so don't rename it.
 - **Dependency checks:** [`.github/workflows/audit.yml`](.github/workflows/audit.yml) checks dependencies against RustSec advisories, as the Rust Foundation recommends.

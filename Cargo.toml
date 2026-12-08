@@ -82,3 +82,15 @@ opt-level = 3
 [profile.dev.package.crypto-primes]
 opt-level = 3
 
+# SLH-DSA signing is very slow unoptimized (minutes for the `s` parameter sets),
+# so keep the PQC tests usable in dev and test builds. The hash crates hold the
+# non-generic compression functions it spends its time in.
+[profile.dev.package.slh-dsa]
+opt-level = 3
+
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.dev.package.keccak]
+opt-level = 3
+

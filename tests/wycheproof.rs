@@ -833,26 +833,24 @@ mod ecdh {
 }
 
 // ---------------------------------------------------------------------------
-// ML-KEM-1024
+// ML-KEM-512, ML-KEM-768 and ML-KEM-1024
 // ---------------------------------------------------------------------------
 
-mod ml_kem_1024 {
+mod ml_kem {
     use super::*;
-    use cas_lib::pqc::ml_kem::{ml_kem_1024_decapsulate, ml_kem_1024_encapsulate};
+    use cas_lib::pqc::cas_ml_kem::{CASMlKem, CASMlKem1024, CASMlKem512, CASMlKem768};
 
-    /// Decapsulation with the expanded 3168-byte key the API takes. Invalid
-    /// cases (wrong lengths, and keys that fail the FIPS 203 section 7.3
-    /// decapsulation key check) must be rejected.
-    #[test]
-    fn ml_kem_1024_decapsulation_vectors() {
-        let file_name = "mlkem_1024_semi_expanded_decaps_test.json";
+    /// Decapsulation with the expanded key the API takes. Invalid cases (wrong
+    /// lengths, and keys that fail the FIPS 203 section 7.3 decapsulation key
+    /// check) must be rejected.
+    fn decapsulation_vectors<M: CASMlKem>(file_name: &str) {
         let file = load(file_name);
         let mut tally = Tally::new(file_name, &file);
 
         for group in groups(&file) {
             for test in tests(group) {
                 tally.run += 1;
-                let shared = ml_kem_1024_decapsulate(hex_field(test, "dk"), hex_field(test, "c"));
+                let shared = M::decapsulate(hex_field(test, "dk"), hex_field(test, "c"));
                 if str_field(test, "result") == "valid" {
                     tally.check(shared == Ok(hex_field(test, "K")), test, "shared secret mismatch");
                 } else {
@@ -868,9 +866,7 @@ mod ml_kem_1024 {
     /// cases cannot be reproduced and are skipped. The `invalid` cases are
     /// encapsulation keys of the wrong length or that fail the FIPS 203
     /// section 7.2 modulus check; all of them must be rejected.
-    #[test]
-    fn ml_kem_1024_encapsulation_rejects_invalid_keys() {
-        let file_name = "mlkem_1024_encaps_test.json";
+    fn encapsulation_rejects_invalid_keys<M: CASMlKem>(file_name: &str) {
         let file = load(file_name);
         let mut tally = Tally::new(file_name, &file);
 
@@ -882,7 +878,7 @@ mod ml_kem_1024 {
                 }
                 tally.run += 1;
                 tally.check(
-                    ml_kem_1024_encapsulate(hex_field(test, "ek")).is_err(),
+                    M::encapsulate(hex_field(test, "ek")).is_err(),
                     test,
                     "encapsulation accepted an invalid key",
                 );
@@ -890,6 +886,36 @@ mod ml_kem_1024 {
         }
 
         tally.finish();
+    }
+
+    #[test]
+    fn ml_kem_512_decapsulation_vectors() {
+        decapsulation_vectors::<CASMlKem512>("mlkem_512_semi_expanded_decaps_test.json");
+    }
+
+    #[test]
+    fn ml_kem_768_decapsulation_vectors() {
+        decapsulation_vectors::<CASMlKem768>("mlkem_768_semi_expanded_decaps_test.json");
+    }
+
+    #[test]
+    fn ml_kem_1024_decapsulation_vectors() {
+        decapsulation_vectors::<CASMlKem1024>("mlkem_1024_semi_expanded_decaps_test.json");
+    }
+
+    #[test]
+    fn ml_kem_512_encapsulation_rejects_invalid_keys() {
+        encapsulation_rejects_invalid_keys::<CASMlKem512>("mlkem_512_encaps_test.json");
+    }
+
+    #[test]
+    fn ml_kem_768_encapsulation_rejects_invalid_keys() {
+        encapsulation_rejects_invalid_keys::<CASMlKem768>("mlkem_768_encaps_test.json");
+    }
+
+    #[test]
+    fn ml_kem_1024_encapsulation_rejects_invalid_keys() {
+        encapsulation_rejects_invalid_keys::<CASMlKem1024>("mlkem_1024_encaps_test.json");
     }
 }
 

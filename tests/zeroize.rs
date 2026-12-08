@@ -12,7 +12,8 @@ mod zeroize_tests {
     use cas_lib::pqc::cas_pqc::{
         MlDsaKeyPair, MlKemEncapResult, MlKemKeyPair, MlKemSharedSecret, SlhDsaKeyPair,
     };
-    use cas_lib::pqc::{ml_kem, slh_dsa};
+    use cas_lib::pqc::cas_ml_kem::{CASMlKem, CASMlKem1024};
+    use cas_lib::pqc::cas_slh_dsa::{CASSlhDsa, CASSlhDsaShake128f};
     use cas_lib::pqc::cas_ml_dsa::{CASMlDsa, CASMlDsa65};
     use cas_lib::signatures::ed25519::{
         ed25519_sign_with_key_pair, ed25519_verify_with_key_pair, ed25519_verify_with_public_key,
@@ -104,20 +105,20 @@ mod zeroize_tests {
 
     #[test]
     fn debug_redacts_generated_ml_kem_secrets() {
-        let pair = ml_kem::ml_kem_1024_generate();
+        let pair = CASMlKem1024::generate_key_pair();
         // An ML-KEM-1024 decapsulation key is `dk_pke (1536) || ek || H(ek) || z (32)`;
         // `ek` is the public key, so only `dk_pke` and `z` are secret-only.
         let sk = &pair.secret_key;
         assert_redacted(&pair, sk, &sk[..1536]);
         assert_redacted(&pair, sk, &sk[sk.len() - 32..]);
 
-        let encap = ml_kem::ml_kem_1024_encapsulate(pair.public_key.clone()).unwrap();
+        let encap = CASMlKem1024::encapsulate(pair.public_key.clone()).unwrap();
         assert_redacted(&encap, &encap.shared_secret, &encap.shared_secret);
     }
 
     #[test]
     fn debug_redacts_generated_signing_keys() {
-        let slh = slh_dsa::generate_signing_and_verification_key();
+        let slh = CASSlhDsaShake128f::generate_signing_and_verification_key();
         // An SLH-DSA-SHAKE-128f signing key is `SK.seed (16) || SK.prf (16) || PK`.
         assert_redacted(&slh, &slh.signing_key, &slh.signing_key[..32]);
 
@@ -128,10 +129,10 @@ mod zeroize_tests {
 
     #[test]
     fn pqc_structs_zeroize_all_fields() {
-        let mut kem_pair = ml_kem::ml_kem_1024_generate();
-        let mut encap = ml_kem::ml_kem_1024_encapsulate(kem_pair.public_key.clone()).unwrap();
+        let mut kem_pair = CASMlKem1024::generate_key_pair();
+        let mut encap = CASMlKem1024::encapsulate(kem_pair.public_key.clone()).unwrap();
         let mut shared = MlKemSharedSecret { shared_secret: encap.shared_secret.clone() };
-        let mut slh = slh_dsa::generate_signing_and_verification_key();
+        let mut slh = CASSlhDsaShake128f::generate_signing_and_verification_key();
         let mut mldsa = CASMlDsa65::generate_signing_and_verification_key();
 
         kem_pair.zeroize();

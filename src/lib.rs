@@ -108,8 +108,10 @@ pub mod hybrid {
 
 pub mod pqc {
     pub mod ml_kem;
+    pub mod cas_ml_kem;
     pub mod cas_pqc;
     pub mod slh_dsa;
+    pub mod cas_slh_dsa;
     pub mod ml_dsa;
     pub mod cas_ml_dsa;
 }
