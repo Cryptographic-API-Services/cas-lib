@@ -16,7 +16,7 @@ type Params = Shake128f;
 /// The security parameter n of [`Params`], in bytes: the length of each of the
 /// three key-generation seeds (`SK.seed`, `SK.prf`, `PK.seed`).
 ///
-/// slh-dsa 0.0.3 keeps n in a crate-private trait, so it is read from the
+/// slh-dsa keeps n in a crate-private trait, so it is read from the
 /// public serialized key lengths instead: FIPS 205 section 9.1 encodes a
 /// private key as `SK.seed || SK.prf || PK.seed || PK.root` (4n bytes) and a
 /// public key as `PK.seed || PK.root` (2n bytes).
@@ -57,8 +57,9 @@ fn key_pair_from_seeds(seeds: &[u8; SEEDS_LEN]) -> SlhDsaKeyPair {
 pub fn generate_signing_and_verification_key() -> SlhDsaKeyPair {
     // FIPS 205 slh_keygen (Algorithm 21): draw SK.seed, SK.prf and PK.seed, n
     // bytes each, and run slh_keygen_internal. slh-dsa's `SigningKey::new`
-    // does exactly this, in this order, but needs a rand_core 0.6 RNG; these
-    // seeds come straight from the OS RNG into a buffer zeroized on drop.
+    // does exactly this, in this order, but takes an infallible `CryptoRng`,
+    // which the OS RNG (`getrandom::SysRng`) is not; these seeds come straight
+    // from the OS RNG into a buffer zeroized on drop.
     let mut buf = Zeroizing::new([MaybeUninit::<u8>::uninit(); SEEDS_LEN]);
     let seeds = getrandom::fill_uninit(&mut *buf).expect("getrandom failure");
     let seeds: &[u8; SEEDS_LEN] = (&*seeds)
@@ -90,31 +91,32 @@ pub fn verify_signature(message: Vec<u8>, signature: Vec<u8>, verification_key: 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use slh_dsa::signature::rand_core::{self, CryptoRng, RngCore};
+    use core::convert::Infallible;
+    use slh_dsa::signature::rand_core::{TryCryptoRng, TryRng};
 
-    /// A rand_core 0.6 "RNG" that hands out fixed bytes in order, so
-    /// `SigningKey::new` can be fed known seeds.
+    /// An infallible "RNG" that hands out fixed bytes in order, so
+    /// `SigningKey::new` can be fed known seeds. With `Error = Infallible`,
+    /// rand_core's blanket impls make it a `CryptoRng`.
     struct Replay<'a>(&'a [u8]);
 
-    impl RngCore for Replay<'_> {
-        fn next_u32(&mut self) -> u32 {
+    impl TryRng for Replay<'_> {
+        type Error = Infallible;
+
+        fn try_next_u32(&mut self) -> core::result::Result<u32, Infallible> {
             unimplemented!("SigningKey::new only calls fill_bytes")
         }
-        fn next_u64(&mut self) -> u64 {
+        fn try_next_u64(&mut self) -> core::result::Result<u64, Infallible> {
             unimplemented!("SigningKey::new only calls fill_bytes")
         }
-        fn fill_bytes(&mut self, dest: &mut [u8]) {
+        fn try_fill_bytes(&mut self, dest: &mut [u8]) -> core::result::Result<(), Infallible> {
             let (head, tail) = self.0.split_at(dest.len());
             dest.copy_from_slice(head);
             self.0 = tail;
-        }
-        fn try_fill_bytes(&mut self, dest: &mut [u8]) -> core::result::Result<(), rand_core::Error> {
-            self.fill_bytes(dest);
             Ok(())
         }
     }
 
-    impl CryptoRng for Replay<'_> {}
+    impl TryCryptoRng for Replay<'_> {}
 
     #[test]
     fn seed_length_is_n_for_shake_128f() {
