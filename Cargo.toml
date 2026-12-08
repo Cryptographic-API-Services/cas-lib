@@ -57,6 +57,9 @@ hkdf = "0.13.0"
 # ANSI X9.63 KDF for `kdf::x963` (ECIES-style key derivation).
 ansi-x963-kdf = "0.1.0"
 chacha20poly1305 = "0.11.0"
+# STREAM-BE32 for `symmetric::stream` (chunked AEAD over AES-256-GCM and
+# (X)ChaCha20-Poly1305).
+aead-stream = { version = "0.6.0", features = ["alloc"] }
 slh-dsa = "0.2.0"
 ml-kem = { version = "0.3.4", features = ["getrandom", "zeroize"] }
 ml-dsa = "0.1.1"

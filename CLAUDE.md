@@ -44,7 +44,7 @@ All modules are declared and made public in [src/lib.rs](src/lib.rs). Note that 
 
 | Module | Algorithms |
 |---|---|
-| `symmetric` | AES-128-GCM, AES-256-GCM, AES-KW/KWP, ChaCha20-Poly1305; `aead_modes`: XChaCha20-Poly1305, XAES-256-GCM, AES-SIV, AES-CCM, AES-EAX, AES-OCB3 (seal / open only) |
+| `symmetric` | AES-128-GCM, AES-256-GCM, AES-KW/KWP, ChaCha20-Poly1305; `aead_modes`: XChaCha20-Poly1305, XAES-256-GCM, AES-SIV, AES-CCM, AES-EAX, AES-OCB3 (seal / open only); `stream`: STREAM-BE32 chunked AEAD over AES-256-GCM and (X)ChaCha20-Poly1305 (stateful `CASStreamEncryptor` / `CASStreamDecryptor`) |
 | `hashers` | SHA-2 (224, 256, 384, 512, 512/224, 512/256), SHA-3 (224, 256, 384, 512), BLAKE2b-512, BLAKE2s-256, Ascon-Hash256. `CASHasher` has the 256/512-bit pairs; `CASDigest` (`cas_digest.rs`, impls in `digests.rs`) has one struct per algorithm and width |
 | `password_hashers` | Argon2, bcrypt, scrypt, yescrypt, PBKDF2 (HMAC-SHA3-256 free functions; HMAC-SHA256/384/512 via `CASPbkdf2`) |
 | `asymmetric` | RSA (key generation, RS256 and PS256 sign/verify) |
