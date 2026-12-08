@@ -3,7 +3,7 @@
 
 [![image](https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/UAGqKfmvUS)
 
-> **Security alert (December 2026): post-quantum migration.** The NSA has advised an immediate move to post-quantum cryptography. This library includes the NIST standards ML-KEM (512, 768 and 1024), ML-DSA (44, 65 and 87) and SLH-DSA (all 12 parameter sets). Its RSA, X25519, Ed25519 and HPKE functions are quantum-vulnerable. Read the [full security alert](https://github.com/Cryptographic-API-Services/cas-lib/blob/main/SECURITY-ALERT.md).
+> **Security alert (December 2026): post-quantum migration.** The NSA has advised an immediate move to post-quantum cryptography. This library includes the NIST standards ML-KEM (512, 768 and 1024), ML-DSA (44, 65 and 87) and SLH-DSA (all 12 parameter sets), and the X-Wing hybrid KEM (X25519 + ML-KEM-768). Its RSA, X25519, Ed25519 and HPKE functions are quantum-vulnerable. Read the [full security alert](https://github.com/Cryptographic-API-Services/cas-lib/blob/main/SECURITY-ALERT.md).
 
 ## Overview
 
