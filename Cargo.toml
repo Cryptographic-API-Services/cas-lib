@@ -44,6 +44,9 @@ zstd = { version = "0.14.5", default-features = false } # no `legacy`: pre-v0.8 
 hpke = { version = "0.15.1", default-features = false, features = ["alloc", "x25519", "aes", "getrandom"] }
 uuid = { version = "1.10.0", features = ["v4"] }
 pbkdf2 = "0.13.0"
+# yescrypt (`$y$` hashes) for `password_hashers::yescrypt`; default features give
+# the modular-crypt strings and an OS-random salt.
+yescrypt = "0.1.0"
 ed25519-dalek = "3.0.0"
 # Not used directly: a 5.1.0 floor (#195) for RUSTSEC-2026-0620 (AVX-512 backend
 # scalar multiplication bug, selected on stable 5.0.0 by AVX-512 target features

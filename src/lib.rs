@@ -29,6 +29,7 @@ pub mod password_hashers {
     pub mod cas_password_hasher;
     pub mod scrypt;
     pub mod pbkdf2;
+    pub mod yescrypt;
 }
 
 /// Extendable-output functions (XOFs): SHAKE, cSHAKE, TurboSHAKE, KT128 /
