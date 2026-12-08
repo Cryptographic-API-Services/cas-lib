@@ -1796,6 +1796,47 @@ The free functions in `cas_lib::pqc::ml_kem` (`ml_kem_1024_generate`,
 `ml_kem_1024_encapsulate`, `ml_kem_1024_decapsulate`) are deprecated aliases for
 `CASMlKem1024`, with the same key format.
 
+### X-Wing (hybrid X25519 + ML-KEM-768)
+
+X-Wing (draft-connolly-cfrg-xwing-kem) combines X25519 and ML-KEM-768 with a
+SHA3-256 combiner, so the shared secret stays secure as long as either one
+holds: a hedge while ML-KEM is young. `CASXWing` implements `CASXWingKem`,
+which has the same methods and result structs as `CASMlKem`, so it drops in
+where ML-KEM-768 is used.
+
+| | Length |
+|---|---|
+| Public key (ML-KEM-768 key, then X25519 key) | 1216 bytes |
+| Secret key (a seed both halves derive from) | 32 bytes |
+| Ciphertext | 1120 bytes |
+| Shared secret | 32 bytes |
+
+As with ML-KEM, a tampered ciphertext decapsulates to an unrelated secret
+rather than an error, so authenticate what the secret protects. The ML-KEM-768
+half of a public key gets the FIPS 203 modulus check.
+
+```rust
+use cas_lib::pqc::cas_x_wing::{CASXWing, CASXWingKem};
+use cas_lib::symmetric::{aes::CASAES256, cas_symmetric_encryption::CASAeadSeal};
+
+fn main() {
+    // Recipient: generate a key pair and publish the public key.
+    let recipient = CASXWing::generate_key_pair();
+
+    // Sender: encapsulate, send the ciphertext, keep the secret.
+    let encap = CASXWing::encapsulate(recipient.public_key).unwrap();
+
+    // Recipient: recover the same 32-byte secret.
+    let shared_secret = CASXWing::decapsulate(recipient.secret_key, encap.ciphertext).unwrap();
+    assert_eq!(shared_secret, encap.shared_secret);
+
+    // Use it as an AES-256-GCM key.
+    let sealed = CASAES256::seal(shared_secret.clone(), b"hello".to_vec(), None).unwrap();
+    let opened = CASAES256::open(shared_secret, sealed, None).unwrap();
+    assert_eq!(opened, b"hello");
+}
+```
+
 ### ML-DSA-44 / ML-DSA-65 / ML-DSA-87 (FIPS 204)
 
 ML-DSA is a lattice-based signature scheme with small signatures and fast

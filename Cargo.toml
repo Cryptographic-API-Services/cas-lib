@@ -55,6 +55,8 @@ chacha20poly1305 = "0.11.0"
 slh-dsa = "0.2.0"
 ml-kem = { version = "0.3.4", features = ["getrandom", "zeroize"] }
 ml-dsa = "0.1.1"
+# X-Wing hybrid KEM (X25519 + ML-KEM-768, draft-connolly-cfrg-xwing-kem-06).
+x-wing = { version = "0.1.1", features = ["getrandom", "zeroize"] }
 aes-kw = "0.3.1"
 zeroize = "1.8"
 # `zeroize` wipes the CMAC chaining state on drop.
@@ -83,6 +85,9 @@ ascon-xof128 = "0.2.1"
 
 [dev-dependencies]
 serde_json = "1"
+# `hazmat` exposes deterministic encapsulation, so the tests can reproduce the
+# draft's vectors. Dev-dependency features don't reach normal builds.
+x-wing = { version = "0.1.1", features = ["hazmat"] }
 
 # RSA key generation (crypto-bigint / crypto-primes, used by `rsa`) is very
 # slow unoptimized; keep it fast in dev and test builds.

@@ -36,7 +36,7 @@ Most cryptographic modules follow the same two-file pattern:
 
 For example, `password_hashers/cas_password_hasher.rs` declares the `CASPasswordHasher` trait and the `CASArgon2` / `CASBcrypt` / etc. unit structs; `password_hashers/argon2.rs` provides the implementation.
 
-A few modules deviate: `asymmetric` puts its trait in `types.rs` with the `impl` in `cas_rsa.rs` (inverting the naming), and `pqc` has one trait per scheme (`CASMlKem`, `CASMlDsa`, `CASSlhDsa` in `cas_ml_kem.rs`, `cas_ml_dsa.rs`, `cas_slh_dsa.rs`) with one unit struct per parameter set, whose impls a macro generates in `ml_kem.rs`, `ml_dsa.rs` and `slh_dsa.rs`; the older free functions there (`ml_kem_1024_*`, and `generate_signing_and_verification_key` / `sign_message` / `verify_signature`) are deprecated aliases for ML-KEM-1024, ML-DSA-65 and SLH-DSA-SHAKE-128f.
+A few modules deviate: `asymmetric` puts its trait in `types.rs` with the `impl` in `cas_rsa.rs` (inverting the naming), and `pqc` has one trait per scheme (`CASMlKem`, `CASMlDsa`, `CASSlhDsa` in `cas_ml_kem.rs`, `cas_ml_dsa.rs`, `cas_slh_dsa.rs`) with one unit struct per parameter set, whose impls a macro generates in `ml_kem.rs`, `ml_dsa.rs` and `slh_dsa.rs`; the older free functions there (`ml_kem_1024_*`, and `generate_signing_and_verification_key` / `sign_message` / `verify_signature`) are deprecated aliases for ML-KEM-1024, ML-DSA-65 and SLH-DSA-SHAKE-128f. X-Wing is `CASXWingKem` / `CASXWing` (`cas_x_wing.rs`, `x_wing.rs`), shaped like `CASMlKem`.
 
 All modules are declared and made public in [src/lib.rs](src/lib.rs). Note that `lib.rs` only declares the module tree — it does not add any top-level `pub use` re-exports, so consumers reference items by their full module path (e.g. `cas_lib::symmetric::cas_symmetric_encryption::CASAES256Encryption`).
 
@@ -56,7 +56,7 @@ All modules are declared and made public in [src/lib.rs](src/lib.rs). Note that 
 | `message` | HMAC (SHA-256/384/512, SHA3-256/384/512), CMAC (AES-128, AES-256) |
 | `kdf` | HKDF-SHA256, HKDF-SHA512 (extract, expand, derive) |
 | `random` | Random bytes from the OS random number generator (`getrandom`), up to 1 MiB per call |
-| `pqc` | ML-KEM (512, 768, 1024), ML-DSA (44, 65, 87), SLH-DSA (all 12 FIPS 205 sets); context strings for ML-DSA and SLH-DSA |
+| `pqc` | ML-KEM (512, 768, 1024), X-Wing (X25519 + ML-KEM-768), ML-DSA (44, 65, 87), SLH-DSA (all 12 FIPS 205 sets); context strings for ML-DSA and SLH-DSA |
 | `xof` | SHAKE128/256, cSHAKE128/256, TurboSHAKE128/256 (default domain byte only), KT128/KT256, Ascon-XOF128, Ascon-CXOF128; output capped at 1 MiB |
 | `compression` | Zstandard |
 
@@ -72,7 +72,7 @@ All modules are declared and made public in [src/lib.rs](src/lib.rs). Note that 
 
 ### Test Vectors
 
-NIST/FIPS known-answer test vectors are committed in [tests/data/](tests/data/) and are consumed by the integration tests in [tests/symmetric.rs](tests/symmetric.rs), [tests/hashers.rs](tests/hashers.rs) (SHA-2/SHA-3 in [tests/data/hashers/](tests/data/hashers/README.md), Ascon-Hash256 in [tests/data/ascon/](tests/data/ascon/README.md)), [tests/message.rs](tests/message.rs) (HMAC, CMAC), [tests/xof.rs](tests/xof.rs) ([tests/data/xof/](tests/data/xof/README.md)), [tests/asymmetric.rs](tests/asymmetric.rs), [tests/ecc.rs](tests/ecc.rs), and [tests/pqc.rs](tests/pqc.rs) (NIST ACVP SLH-DSA keyGen and sigGen vectors in [tests/data/slh-dsa/](tests/data/slh-dsa/)). When adding a new algorithm or variant, add the corresponding test vectors there.
+NIST/FIPS known-answer test vectors are committed in [tests/data/](tests/data/) and are consumed by the integration tests in [tests/symmetric.rs](tests/symmetric.rs), [tests/hashers.rs](tests/hashers.rs) (SHA-2/SHA-3 in [tests/data/hashers/](tests/data/hashers/README.md), Ascon-Hash256 in [tests/data/ascon/](tests/data/ascon/README.md)), [tests/message.rs](tests/message.rs) (HMAC, CMAC), [tests/xof.rs](tests/xof.rs) ([tests/data/xof/](tests/data/xof/README.md)), [tests/asymmetric.rs](tests/asymmetric.rs), [tests/ecc.rs](tests/ecc.rs), and [tests/pqc.rs](tests/pqc.rs) (NIST ACVP SLH-DSA keyGen and sigGen vectors in [tests/data/slh-dsa/](tests/data/slh-dsa/), X-Wing draft vectors in [tests/data/x-wing/](tests/data/x-wing/README.md)). When adding a new algorithm or variant, add the corresponding test vectors there.
 
 Project Wycheproof vectors are **not** committed. [tests/common/wycheproof.rs](tests/common/wycheproof.rs) resolves upstream `main` of `C2SP/wycheproof` to its current commit on every test run (via `git ls-remote`), downloads the files with `curl`, and caches them per commit under `target/tmp/wycheproof/`. Tests therefore need network access, and a new upstream case the library gets wrong fails the build by design; set `WYCHEPROOF_REF` to a commit SHA to reproduce an earlier run. They are consumed by [tests/wycheproof.rs](tests/wycheproof.rs), [tests/aes_kw.rs](tests/aes_kw.rs) and [tests/pqc.rs](tests/pqc.rs); see [tests/data/wycheproof/README.md](tests/data/wycheproof/README.md) for details and adding files.
 

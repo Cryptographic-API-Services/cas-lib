@@ -984,3 +984,123 @@ mod slh_dsa_api {
         assert!(CASSlhDsaShake128f::verify_signature(message, signature, keys.verification_key).unwrap());
     }
 }
+
+/// X-Wing (draft-connolly-cfrg-xwing-kem-06): the draft's Appendix C vectors
+/// (`tests/data/x-wing/draft-06-test-vectors.json`) and the API contract.
+#[cfg(test)]
+mod x_wing {
+    use cas_lib::error::CasError;
+    use cas_lib::pqc::cas_ml_kem::{CASMlKem, CASMlKem768};
+    use cas_lib::pqc::cas_x_wing::{CASXWing, CASXWingKem};
+    use serde_json::Value;
+    use x_wing::{Decapsulator, DecapsulationKey, KeyExport};
+
+    fn decode_hex(hex: &str) -> Vec<u8> {
+        assert_eq!(hex.len() % 2, 0, "hex input must have an even length");
+        hex.as_bytes()
+            .chunks(2)
+            .map(|chunk| u8::from_str_radix(std::str::from_utf8(chunk).unwrap(), 16).unwrap())
+            .collect()
+    }
+
+    fn vectors() -> Vec<Value> {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/x-wing/draft-06-test-vectors.json");
+        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+    }
+
+    fn field(vector: &Value, key: &str) -> Vec<u8> {
+        decode_hex(vector[key].as_str().unwrap())
+    }
+
+    #[test]
+    fn draft_vectors() {
+        let vectors = vectors();
+        assert_eq!(vectors.len(), 3);
+        for vector in &vectors {
+            let (sk, pk, ct, ss) = (field(vector, "sk"), field(vector, "pk"), field(vector, "ct"), field(vector, "ss"));
+            // Key generation uses the 32-byte seed as the secret key.
+            assert_eq!(sk, field(vector, "seed"));
+
+            // Decapsulation through the public API.
+            assert_eq!(CASXWing::decapsulate(sk.clone(), ct.clone()).unwrap(), ss);
+
+            // The public key the seed derives, and deterministic encapsulation
+            // with the vector's randomness (the crate's `hazmat` API, which the
+            // public, randomized `encapsulate` calls with OS randomness).
+            let seed: [u8; 32] = sk.as_slice().try_into().unwrap();
+            let dk = DecapsulationKey::from(seed);
+            assert_eq!(dk.encapsulation_key().to_bytes().to_vec(), pk);
+            let eseed: [u8; 64] = field(vector, "eseed").try_into().unwrap();
+            let (det_ct, det_ss) = dk.encapsulation_key().encapsulate_deterministic(&eseed.into());
+            assert_eq!((det_ct.to_vec(), det_ss.to_vec()), (ct, ss));
+
+            // The vector's public key works with the public API.
+            let encap = CASXWing::encapsulate(pk).unwrap();
+            assert_eq!(CASXWing::decapsulate(sk, encap.ciphertext).unwrap(), encap.shared_secret);
+        }
+    }
+
+    #[test]
+    fn round_trip_and_fresh_keys() {
+        let keys = CASXWing::generate_key_pair();
+        assert_eq!((keys.public_key.len(), keys.secret_key.len()), (CASXWing::PUBLIC_KEY_LEN, CASXWing::SECRET_KEY_LEN));
+        let encap = CASXWing::encapsulate(keys.public_key.clone()).unwrap();
+        assert_eq!(encap.ciphertext.len(), CASXWing::CIPHERTEXT_LEN);
+        assert_eq!(encap.shared_secret.len(), CASXWing::SHARED_SECRET_LEN);
+        assert_eq!(CASXWing::decapsulate(keys.secret_key.clone(), encap.ciphertext.clone()).unwrap(), encap.shared_secret);
+
+        let again = CASXWing::encapsulate(keys.public_key).unwrap();
+        assert_ne!(again.ciphertext, encap.ciphertext);
+        assert_ne!(again.shared_secret, encap.shared_secret);
+        let other = CASXWing::generate_key_pair();
+        assert_ne!(other.secret_key, keys.secret_key);
+    }
+
+    #[test]
+    fn tampered_or_misdirected_ciphertext_gives_a_different_secret() {
+        let keys = CASXWing::generate_key_pair();
+        let encap = CASXWing::encapsulate(keys.public_key).unwrap();
+        // The ML-KEM ciphertext, and the X25519 share at the end (bytes 1088..1120).
+        for byte in [0, 500, 1087, 1088, 1119] {
+            let mut tampered = encap.ciphertext.clone();
+            tampered[byte] ^= 0x01;
+            let shared = CASXWing::decapsulate(keys.secret_key.clone(), tampered).unwrap();
+            assert!(shared != encap.shared_secret, "tampered ciphertext byte {byte}");
+        }
+        let other = CASXWing::generate_key_pair();
+        assert!(CASXWing::decapsulate(other.secret_key, encap.ciphertext).unwrap() != encap.shared_secret);
+    }
+
+    #[test]
+    fn wrong_lengths_are_rejected() {
+        let keys = CASXWing::generate_key_pair();
+        let encap = CASXWing::encapsulate(keys.public_key.clone()).unwrap();
+
+        let mut long_pk = keys.public_key.clone();
+        long_pk.push(0);
+        let ml_kem_768 = CASMlKem768::generate_key_pair();
+        for bad in [Vec::new(), keys.public_key[..CASXWing::PUBLIC_KEY_LEN - 1].to_vec(), long_pk, ml_kem_768.public_key] {
+            assert_eq!(CASXWing::encapsulate(bad).map(|_| ()), Err(CasError::InvalidKey));
+        }
+
+        let mut long_sk = keys.secret_key.clone();
+        long_sk.push(0);
+        for bad in [Vec::new(), keys.secret_key[..31].to_vec(), long_sk] {
+            assert_eq!(CASXWing::decapsulate(bad, encap.ciphertext.clone()), Err(CasError::InvalidKey));
+        }
+
+        let mut long_ct = encap.ciphertext.clone();
+        long_ct.push(0);
+        for bad in [Vec::new(), encap.ciphertext[..CASXWing::CIPHERTEXT_LEN - 1].to_vec(), long_ct] {
+            assert_eq!(CASXWing::decapsulate(keys.secret_key.clone(), bad), Err(CasError::InvalidInput));
+        }
+    }
+
+    #[test]
+    fn ml_kem_half_gets_the_fips_203_modulus_check() {
+        // 0xFF 0xFF 0xFF encodes two 12-bit coefficients of 4095 >= q = 3329.
+        let mut bad = CASXWing::generate_key_pair().public_key;
+        bad[..3].copy_from_slice(&[0xff; 3]);
+        assert_eq!(CASXWing::encapsulate(bad).map(|_| ()), Err(CasError::InvalidKey));
+    }
+}

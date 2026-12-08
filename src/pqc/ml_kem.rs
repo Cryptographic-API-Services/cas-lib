@@ -26,7 +26,7 @@ const MLKEM_Q: u16 = 3329;
 /// `ml-kem` crate does not perform this check when decoding a key.
 ///
 /// `public_key` must already have the parameter set's length.
-fn encapsulation_key_is_valid(public_key: &[u8]) -> bool {
+pub(crate) fn encapsulation_key_is_valid(public_key: &[u8]) -> bool {
     public_key[..public_key.len() - RHO_LEN].chunks_exact(3).all(|chunk| {
         let low = u16::from(chunk[0]) | (u16::from(chunk[1] & 0x0f) << 8);
         let high = u16::from(chunk[1] >> 4) | (u16::from(chunk[2]) << 4);

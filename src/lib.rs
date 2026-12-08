@@ -121,6 +121,8 @@ pub mod pqc {
     pub mod cas_pqc;
     pub mod slh_dsa;
     pub mod cas_slh_dsa;
+    pub mod x_wing;
+    pub mod cas_x_wing;
     pub mod ml_dsa;
     pub mod cas_ml_dsa;
 }
