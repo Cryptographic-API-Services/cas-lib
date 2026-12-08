@@ -1,0 +1,558 @@
+{
+ "source": "RFC 9861 section 5 (https://www.rfc-editor.org/rfc/rfc9861.txt)",
+ "selection": "every TurboSHAKE vector with the default domain-separation byte D = 0x1F, and every KT128 / KT256 vector; ptn(n) is n bytes of the pattern 00 01 ... FA repeated",
+ "tests": [
+  {
+   "function": "TurboSHAKE128",
+   "msg": {
+    "hex": ""
+   },
+   "outputLen": 32,
+   "expected": "1E415F1C5983AFF2169217277D17BB538CD945A397DDEC541F1CE41AF2C1B74C"
+  },
+  {
+   "function": "TurboSHAKE128",
+   "msg": {
+    "hex": ""
+   },
+   "outputLen": 64,
+   "expected": "1E415F1C5983AFF2169217277D17BB538CD945A397DDEC541F1CE41AF2C1B74C3E8CCAE2A4DAE56C84A04C2385C03C15E8193BDF58737363321691C05462C8DF"
+  },
+  {
+   "function": "TurboSHAKE128",
+   "msg": {
+    "hex": ""
+   },
+   "outputLen": 10032,
+   "expected": "A3B9B0385900CE761F22AED548E754DA10A5242D62E8C658E3F3A923A7555607",
+   "lastBytes": 32
+  },
+  {
+   "function": "TurboSHAKE128",
+   "msg": {
+    "ptn": 1
+   },
+   "outputLen": 32,
+   "expected": "55CEDD6F60AF7BB29A4042AE832EF3F58DB7299F893EBB9247247D856958DAA9"
+  },
+  {
+   "function": "TurboSHAKE128",
+   "msg": {
+    "ptn": 17
+   },
+   "outputLen": 32,
+   "expected": "9C97D036A3BAC819DB70EDE0CA554EC6E4C2A1A4FFBFD9EC269CA6A111161233"
+  },
+  {
+   "function": "TurboSHAKE128",
+   "msg": {
+    "ptn": 289
+   },
+   "outputLen": 32,
+   "expected": "96C77C279E0126F7FC07C9B07F5CDAE1E0BE60BDBE10620040E75D7223A624D2"
+  },
+  {
+   "function": "TurboSHAKE128",
+   "msg": {
+    "ptn": 4913
+   },
+   "outputLen": 32,
+   "expected": "D4976EB56BCF118520582B709F73E1D6853E001FDAF80E1B13E0D0599D5FB372"
+  },
+  {
+   "function": "TurboSHAKE128",
+   "msg": {
+    "ptn": 83521
+   },
+   "outputLen": 32,
+   "expected": "DA67C7039E98BF530CF7A37830C6664E14CBAB7F540F58403B1B82951318EE5C"
+  },
+  {
+   "function": "TurboSHAKE128",
+   "msg": {
+    "ptn": 1419857
+   },
+   "outputLen": 32,
+   "expected": "B97A906FBF83EF7C812517ABF3B2D0AEA0C4F60318CE11CF103925127F59EECD"
+  },
+  {
+   "function": "TurboSHAKE128",
+   "msg": {
+    "ptn": 24137569
+   },
+   "outputLen": 32,
+   "expected": "35CD494ADEDED2F25239AF09A7B8EF0C4D1CA4FE2D1AC370FA63216FE7B4C2B1"
+  },
+  {
+   "function": "TurboSHAKE256",
+   "msg": {
+    "hex": ""
+   },
+   "outputLen": 64,
+   "expected": "367A329DAFEA871C7802EC67F905AE13C57695DC2C6663C61035F59A18F8E7DB11EDC0E12E91EA60EB6B32DF06DD7F002FBAFABB6E13EC1CC20D995547600DB0"
+  },
+  {
+   "function": "TurboSHAKE256",
+   "msg": {
+    "hex": ""
+   },
+   "outputLen": 10032,
+   "expected": "ABEFA11630C661269249742685EC082F207265DCCF2F43534E9C61BA0C9D1D75",
+   "lastBytes": 32
+  },
+  {
+   "function": "TurboSHAKE256",
+   "msg": {
+    "ptn": 1
+   },
+   "outputLen": 64,
+   "expected": "3E1712F928F8EAF1054632B2AA0A246ED8B0C378728F60BC970410155C28820E90CC90D8A3006AA2372C5C5EA176B0682BF22BAE7467AC94F74D43D39B0482E2"
+  },
+  {
+   "function": "TurboSHAKE256",
+   "msg": {
+    "ptn": 17
+   },
+   "outputLen": 64,
+   "expected": "B3BAB0300E6A191FBE6137939835923578794EA54843F5011090FA2F3780A9E5CB22C59D78B40A0FBFF9E672C0FBE0970BD2C845091C6044D687054DA5D8E9C7"
+  },
+  {
+   "function": "TurboSHAKE256",
+   "msg": {
+    "ptn": 289
+   },
+   "outputLen": 64,
+   "expected": "66B810DB8E90780424C0847372FDC95710882FDE31C6DF75BEB9D4CD9305CFCAE35E7B83E8B7E6EB4B78605880116316FE2C078A09B94AD7B8213C0A738B65C0"
+  },
+  {
+   "function": "TurboSHAKE256",
+   "msg": {
+    "ptn": 4913
+   },
+   "outputLen": 64,
+   "expected": "C74EBC919A5B3B0DD1228185BA02D29EF442D69D3D4276A93EFE0BF9A16A7DC0CD4EABADAB8CD7A5EDD96695F5D360ABE09E2C6511A3EC397DA3B76B9E1674FB"
+  },
+  {
+   "function": "TurboSHAKE256",
+   "msg": {
+    "ptn": 83521
+   },
+   "outputLen": 64,
+   "expected": "02CC3A8897E6F4F6CCB6FD46631B1F5207B66C6DE9C7B55B2D1A23134A170AFDAC234EABA9A77CFF88C1F020B73724618C5687B362C430B248CD38647F848A1D"
+  },
+  {
+   "function": "TurboSHAKE256",
+   "msg": {
+    "ptn": 1419857
+   },
+   "outputLen": 64,
+   "expected": "ADD53B06543E584B5823F626996AEE50FE45ED15F20243A7165485ACB4AA76B4FFDA75CEDF6D8CDC95C332BD56F4B986B58BB17D1778BFC1B1A97545CDF4EC9F"
+  },
+  {
+   "function": "TurboSHAKE256",
+   "msg": {
+    "ptn": 24137569
+   },
+   "outputLen": 64,
+   "expected": "9E11BC59C24E73993C1484EC66358EF71DB74AEFD84E123F7800BA9C4853E02CFE701D9E6BB765A304F0DC34A4EE3BA82C410F0DA70E86BFBD90EA877C2D6104"
+  },
+  {
+   "function": "KT128",
+   "msg": {
+    "hex": ""
+   },
+   "outputLen": 32,
+   "expected": "1AC2D450FC3B4205D19DA7BFCA1B37513C0803577AC7167F06FE2CE1F0EF39E5",
+   "customization": {
+    "hex": ""
+   }
+  },
+  {
+   "function": "KT128",
+   "msg": {
+    "hex": ""
+   },
+   "outputLen": 64,
+   "expected": "1AC2D450FC3B4205D19DA7BFCA1B37513C0803577AC7167F06FE2CE1F0EF39E54269C056B8C82E48276038B6D292966CC07A3D4645272E31FF38508139EB0A71",
+   "customization": {
+    "hex": ""
+   }
+  },
+  {
+   "function": "KT128",
+   "msg": {
+    "hex": ""
+   },
+   "outputLen": 10032,
+   "expected": "E8DC563642F7228C84684C898405D3A834799158C079B12880277A1D28E2FF6D",
+   "lastBytes": 32,
+   "customization": {
+    "hex": ""
+   }
+  },
+  {
+   "function": "KT128",
+   "msg": {
+    "ptn": 1
+   },
+   "outputLen": 32,
+   "expected": "2BDA92450E8B147F8A7CB629E784A058EFCA7CF7D8218E02D345DFAA65244A1F",
+   "customization": {
+    "hex": ""
+   }
+  },
+  {
+   "function": "KT128",
+   "msg": {
+    "ptn": 17
+   },
+   "outputLen": 32,
+   "expected": "6BF75FA2239198DB4772E36478F8E19B0F371205F6A9A93A273F51DF37122888",
+   "customization": {
+    "hex": ""
+   }
+  },
+  {
+   "function": "KT128",
+   "msg": {
+    "ptn": 289
+   },
+   "outputLen": 32,
+   "expected": "0C315EBCDEDBF61426DE7DCF8FB725D1E74675D7F5327A5067F367B108ECB67C",
+   "customization": {
+    "hex": ""
+   }
+  },
+  {
+   "function": "KT128",
+   "msg": {
+    "ptn": 4913
+   },
+   "outputLen": 32,
+   "expected": "CB552E2EC77D9910701D578B457DDF772C12E322E4EE7FE417F92C758F0D59D0",
+   "customization": {
+    "hex": ""
+   }
+  },
+  {
+   "function": "KT128",
+   "msg": {
+    "ptn": 83521
+   },
+   "outputLen": 32,
+   "expected": "8701045E22205345FF4DDA05555CBB5C3AF1A771C2B89BAEF37DB43D9998B9FE",
+   "customization": {
+    "hex": ""
+   }
+  },
+  {
+   "function": "KT128",
+   "msg": {
+    "ptn": 1419857
+   },
+   "outputLen": 32,
+   "expected": "844D610933B1B9963CBDEB5AE3B6B05CC7CBD67CEEDF883EB678A0A8E0371682",
+   "customization": {
+    "hex": ""
+   }
+  },
+  {
+   "function": "KT128",
+   "msg": {
+    "ptn": 24137569
+   },
+   "outputLen": 32,
+   "expected": "3C390782A8A4E89FA6367F72FEAAF13255C8D95878481D3CD8CE85F58E880AF8",
+   "customization": {
+    "hex": ""
+   }
+  },
+  {
+   "function": "KT128",
+   "msg": {
+    "hex": ""
+   },
+   "outputLen": 32,
+   "expected": "FAB658DB63E94A246188BF7AF69A133045F46EE984C56E3C3328CAAF1AA1A583",
+   "customization": {
+    "ptn": 1
+   }
+  },
+  {
+   "function": "KT128",
+   "msg": {
+    "hex": "FF"
+   },
+   "outputLen": 32,
+   "expected": "D848C5068CED736F4462159B9867FD4C20B808ACC3D5BC48E0B06BA0A3762EC4",
+   "customization": {
+    "ptn": 41
+   }
+  },
+  {
+   "function": "KT128",
+   "msg": {
+    "hex": "FFFFFF"
+   },
+   "outputLen": 32,
+   "expected": "C389E5009AE57120854C2E8C64670AC01358CF4C1BAF89447A724234DC7CED74",
+   "customization": {
+    "ptn": 1681
+   }
+  },
+  {
+   "function": "KT128",
+   "msg": {
+    "hex": "FFFFFFFFFFFFFF"
+   },
+   "outputLen": 32,
+   "expected": "75D2F86A2E644566726B4FBCFC5657B9DBCF070C7B0DCA06450AB291D7443BCF",
+   "customization": {
+    "ptn": 68921
+   }
+  },
+  {
+   "function": "KT128",
+   "msg": {
+    "ptn": 8191
+   },
+   "outputLen": 32,
+   "expected": "1B577636F723643E990CC7D6A659837436FD6A103626600EB8301CD1DBE553D6",
+   "customization": {
+    "hex": ""
+   }
+  },
+  {
+   "function": "KT128",
+   "msg": {
+    "ptn": 8192
+   },
+   "outputLen": 32,
+   "expected": "48F256F6772F9EDFB6A8B661EC92DC93B95EBD05A08A17B39AE3490870C926C3",
+   "customization": {
+    "hex": ""
+   }
+  },
+  {
+   "function": "KT128",
+   "msg": {
+    "ptn": 8192
+   },
+   "outputLen": 32,
+   "expected": "3ED12F70FB05DDB58689510AB3E4D23C6C6033849AA01E1D8C220A297FEDCD0B",
+   "customization": {
+    "ptn": 8189
+   }
+  },
+  {
+   "function": "KT128",
+   "msg": {
+    "ptn": 8192
+   },
+   "outputLen": 32,
+   "expected": "6A7C1B6A5CD0D8C9CA943A4A216CC64604559A2EA45F78570A15253D67BA00AE",
+   "customization": {
+    "ptn": 8190
+   }
+  },
+  {
+   "function": "KT256",
+   "msg": {
+    "hex": ""
+   },
+   "outputLen": 64,
+   "expected": "B23D2E9CEA9F4904E02BEC06817FC10CE38CE8E93EF4C89E6537076AF8646404E3E8B68107B8833A5D30490AA33482353FD4ADC7148ECB782855003AAEBDE4A9",
+   "customization": {
+    "hex": ""
+   }
+  },
+  {
+   "function": "KT256",
+   "msg": {
+    "hex": ""
+   },
+   "outputLen": 128,
+   "expected": "B23D2E9CEA9F4904E02BEC06817FC10CE38CE8E93EF4C89E6537076AF8646404E3E8B68107B8833A5D30490AA33482353FD4ADC7148ECB782855003AAEBDE4A9B0925319D8EA1E121A609821EC19EFEA89E6D08DAEE1662B69C840289F188BA860F55760B61F82114C030C97E5178449608CCD2CD2D919FC7829FF69931AC4D0",
+   "customization": {
+    "hex": ""
+   }
+  },
+  {
+   "function": "KT256",
+   "msg": {
+    "hex": ""
+   },
+   "outputLen": 10064,
+   "expected": "AD4A1D718CF950506709A4C33396139B4449041FC79A05D68DA35F1E453522E056C64FE94958E7085F2964888259B9932752F3CCD855288EFEE5FCBB8B563069",
+   "lastBytes": 64,
+   "customization": {
+    "hex": ""
+   }
+  },
+  {
+   "function": "KT256",
+   "msg": {
+    "ptn": 1
+   },
+   "outputLen": 64,
+   "expected": "0D005A194085360217128CF17F91E1F71314EFA5564539D444912E3437EFA17F82DB6F6FFE76E781EAA068BCE01F2BBF81EACB983D7230F2FB02834A21B1DDD0",
+   "customization": {
+    "hex": ""
+   }
+  },
+  {
+   "function": "KT256",
+   "msg": {
+    "ptn": 17
+   },
+   "outputLen": 64,
+   "expected": "1BA3C02B1FC514474F06C8979978A9056C8483F4A1B63D0DCCEFE3A28A2F323E1CDCCA40EBF006AC76EF0397152346837B1277D3E7FAA9C9653B19075098527B",
+   "customization": {
+    "hex": ""
+   }
+  },
+  {
+   "function": "KT256",
+   "msg": {
+    "ptn": 289
+   },
+   "outputLen": 64,
+   "expected": "DE8CCBC63E0F133EBB4416814D4C66F691BBF8B6A61EC0A7700F836B086CB029D54F12AC7159472C72DB118C35B4E6AA213C6562CAAA9DCC518959E69B10F3BA",
+   "customization": {
+    "hex": ""
+   }
+  },
+  {
+   "function": "KT256",
+   "msg": {
+    "ptn": 4913
+   },
+   "outputLen": 64,
+   "expected": "647EFB49FE9D717500171B41E7F11BD491544443209997CE1C2530D15EB1FFBB598935EF954528FFC152B1E4D731EE2683680674365CD191D562BAE753B84AA5",
+   "customization": {
+    "hex": ""
+   }
+  },
+  {
+   "function": "KT256",
+   "msg": {
+    "ptn": 83521
+   },
+   "outputLen": 64,
+   "expected": "B06275D284CD1CF205BCBE57DCCD3EC1FF6686E3ED15776383E1F2FA3C6AC8F08BF8A162829DB1A44B2A43FF83DD89C3CF1CEB61EDE659766D5CCF817A62BA8D",
+   "customization": {
+    "hex": ""
+   }
+  },
+  {
+   "function": "KT256",
+   "msg": {
+    "ptn": 1419857
+   },
+   "outputLen": 64,
+   "expected": "9473831D76A4C7BF77ACE45B59F1458B1673D64BCD877A7C66B2664AA6DD149E60EAB71B5C2BAB858C074DED81DDCE2B4022B5215935C0D4D19BF511AEEB0772",
+   "customization": {
+    "hex": ""
+   }
+  },
+  {
+   "function": "KT256",
+   "msg": {
+    "ptn": 24137569
+   },
+   "outputLen": 64,
+   "expected": "0652B740D78C5E1F7C8DCC1777097382768B7FF38F9A7A20F29F413BB1B3045B31A5578F568F911E09CF44746DA84224A5266E96A4A535E871324E4F9C7004DA",
+   "customization": {
+    "hex": ""
+   }
+  },
+  {
+   "function": "KT256",
+   "msg": {
+    "hex": ""
+   },
+   "outputLen": 64,
+   "expected": "9280F5CC39B54A5A594EC63DE0BB99371E4609D44BF845C2F5B8C316D72B159811F748F23E3FABBE5C3226EC96C62186DF2D33E9DF74C5069CEECBB4DD10EFF6",
+   "customization": {
+    "ptn": 1
+   }
+  },
+  {
+   "function": "KT256",
+   "msg": {
+    "hex": "FF"
+   },
+   "outputLen": 64,
+   "expected": "47EF96DD616F200937AA7847E34EC2FEAE8087E3761DC0F8C1A154F51DC9CCF845D7ADBCE57FF64B639722C6A1672E3BF5372D87E00AFF89BE97240756998853",
+   "customization": {
+    "ptn": 41
+   }
+  },
+  {
+   "function": "KT256",
+   "msg": {
+    "hex": "FFFFFF"
+   },
+   "outputLen": 64,
+   "expected": "3B48667A5051C5966C53C5D42B95DE451E05584E7806E2FB765EDA959074172CB438A9E91DDE337C98E9C41BED94C4E0AEF431D0B64EF2324F7932CAA6F54969",
+   "customization": {
+    "ptn": 1681
+   }
+  },
+  {
+   "function": "KT256",
+   "msg": {
+    "hex": "FFFFFFFFFFFFFF"
+   },
+   "outputLen": 64,
+   "expected": "E0911CC00025E1540831E266D94ADD9B98712142B80D2629E643AAC4EFAF5A3A30A88CBF4AC2A91A2432743054FBCC9897670E86BA8CEC2FC2ACE9C966369724",
+   "customization": {
+    "ptn": 68921
+   }
+  },
+  {
+   "function": "KT256",
+   "msg": {
+    "ptn": 8191
+   },
+   "outputLen": 64,
+   "expected": "3081434D93A4108D8D8A3305B89682CEBEDC7CA4EA8A3CE869FBB73CBE4A58EEF6F24DE38FFC170514C70E7AB2D01F03812616E863D769AFB3753193BA045B20",
+   "customization": {
+    "hex": ""
+   }
+  },
+  {
+   "function": "KT256",
+   "msg": {
+    "ptn": 8192
+   },
+   "outputLen": 64,
+   "expected": "C6EE8E2AD3200C018AC87AAA031CDAC22121B412D07DC6E0DCCBB53423747E9A1C18834D99DF596CF0CF4B8DFAFB7BF02D139D0C9035725ADC1A01B7230A41FA",
+   "customization": {
+    "hex": ""
+   }
+  },
+  {
+   "function": "KT256",
+   "msg": {
+    "ptn": 8192
+   },
+   "outputLen": 64,
+   "expected": "74E47879F10A9C5D11BD2DA7E194FE57E86378BF3C3F7448EFF3C576A0F18C5CAAE0999979512090A7F348AF4260D4DE3C37F1ECAF8D2C2C96C1D16C64B12496",
+   "customization": {
+    "ptn": 8189
+   }
+  },
+  {
+   "function": "KT256",
+   "msg": {
+    "ptn": 8192
+   },
+   "outputLen": 64,
+   "expected": "F4B5908B929FFE01E0F79EC2F21243D41A396B2E7303A6AF1D6399CD6C7A0A2DD7C4F607E8277F9C9B1CB4AB9DDC59D4B92D1FC7558441F1832C3279A4241B8B",
+   "customization": {
+    "ptn": 8190
+   }
+  }
+ ]
+}
