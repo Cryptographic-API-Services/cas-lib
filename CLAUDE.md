@@ -45,7 +45,7 @@ All modules are declared and made public in [src/lib.rs](src/lib.rs). Note that 
 | Module | Algorithms |
 |---|---|
 | `symmetric` | AES-128-GCM, AES-256-GCM, AES-KW/KWP, ChaCha20-Poly1305 |
-| `hashers` | BLAKE2b, BLAKE2s, SHA-2, SHA-3 |
+| `hashers` | SHA-2 (224, 256, 384, 512, 512/224, 512/256), SHA-3 (224, 256, 384, 512), BLAKE2b-512, BLAKE2s-256, Ascon-Hash256. `CASHasher` has the 256/512-bit pairs; `CASDigest` (`cas_digest.rs`, impls in `digests.rs`) has one struct per algorithm and width |
 | `password_hashers` | Argon2, bcrypt, scrypt, PBKDF2 |
 | `asymmetric` | RSA (key generation, RS256 and PS256 sign/verify) |
 | `signatures` | Ed25519 |
@@ -71,7 +71,7 @@ All modules are declared and made public in [src/lib.rs](src/lib.rs). Note that 
 
 ### Test Vectors
 
-NIST/FIPS known-answer test vectors are committed in [tests/data/](tests/data/) and are consumed by the integration tests in [tests/symmetric.rs](tests/symmetric.rs), [tests/hashers.rs](tests/hashers.rs), [tests/message.rs](tests/message.rs) (HMAC, CMAC), [tests/asymmetric.rs](tests/asymmetric.rs), [tests/ecc.rs](tests/ecc.rs), and [tests/pqc.rs](tests/pqc.rs) (NIST ACVP SLH-DSA keyGen and sigGen vectors in [tests/data/slh-dsa/](tests/data/slh-dsa/)). When adding a new algorithm or variant, add the corresponding test vectors there.
+NIST/FIPS known-answer test vectors are committed in [tests/data/](tests/data/) and are consumed by the integration tests in [tests/symmetric.rs](tests/symmetric.rs), [tests/hashers.rs](tests/hashers.rs) (SHA-2/SHA-3 in [tests/data/hashers/](tests/data/hashers/README.md), Ascon-Hash256 in [tests/data/ascon/](tests/data/ascon/README.md)), [tests/message.rs](tests/message.rs) (HMAC, CMAC), [tests/asymmetric.rs](tests/asymmetric.rs), [tests/ecc.rs](tests/ecc.rs), and [tests/pqc.rs](tests/pqc.rs) (NIST ACVP SLH-DSA keyGen and sigGen vectors in [tests/data/slh-dsa/](tests/data/slh-dsa/)). When adding a new algorithm or variant, add the corresponding test vectors there.
 
 Project Wycheproof vectors are **not** committed. [tests/common/wycheproof.rs](tests/common/wycheproof.rs) resolves upstream `main` of `C2SP/wycheproof` to its current commit on every test run (via `git ls-remote`), downloads the files with `curl`, and caches them per commit under `target/tmp/wycheproof/`. Tests therefore need network access, and a new upstream case the library gets wrong fails the build by design; set `WYCHEPROOF_REF` to a commit SHA to reproduce an earlier run. They are consumed by [tests/wycheproof.rs](tests/wycheproof.rs), [tests/aes_kw.rs](tests/aes_kw.rs) and [tests/pqc.rs](tests/pqc.rs); see [tests/data/wycheproof/README.md](tests/data/wycheproof/README.md) for details and adding files.
 

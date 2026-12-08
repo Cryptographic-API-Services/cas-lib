@@ -33,7 +33,9 @@ pub mod password_hashers {
 
 pub mod hashers {
     pub mod blake2;
+    pub mod cas_digest;
     pub mod cas_hasher;
+    pub mod digests;
     pub mod sha;
     pub mod sha2;
 }

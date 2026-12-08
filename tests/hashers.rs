@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use cas_lib::hashers::{blake2::CASBlake2, cas_hasher::CASHasher, sha::CASSHA, sha2::CASSHA2};
+use cas_lib::hashers::cas_digest::*;
 
 #[cfg(test)]
 mod hashers {
@@ -90,6 +91,100 @@ mod hashers {
             assert_eq!(hash, case.digest);
             assert!(<CASSHA2 as CASHasher>::verify_256(case.digest, case.message));
         }
+    }
+
+    /// Runs a SHAVS (CAVP) `.rsp` file through a `CASDigest` struct.
+    fn assert_digest_vectors<D: CASDigest>(path: &str) {
+        let cases = parse_rsp_file(path);
+        assert!(!cases.is_empty(), "{path}: no vectors");
+        for case in cases {
+            assert_eq!(D::hash(case.message.clone()), case.digest, "{path}");
+            assert!(D::verify(case.digest, case.message), "{path}");
+        }
+    }
+
+    macro_rules! shavs_tests {
+        ($($short:ident, $long:ident => $d:ty, $file:literal;)*) => {$(
+            #[test]
+            fn $short() {
+                assert_digest_vectors::<$d>(concat!("tests/data/hashers/", $file, "ShortMsg.rsp"));
+            }
+
+            #[test]
+            fn $long() {
+                assert_digest_vectors::<$d>(concat!("tests/data/hashers/", $file, "LongMsg.rsp"));
+            }
+        )*};
+    }
+
+    // NIST CAVP SHAVS byte-oriented vectors (shabytetestvectors.zip and
+    // sha-3bytetestvectors.zip), every SHA-2 and SHA-3 width.
+    shavs_tests! {
+        digest_sha224_short_msg, digest_sha224_long_msg => CASSha224, "SHA224";
+        digest_sha256_short_msg, digest_sha256_long_msg => CASSha256, "SHA256";
+        digest_sha384_short_msg, digest_sha384_long_msg => CASSha384, "SHA384";
+        digest_sha512_short_msg, digest_sha512_long_msg => CASSha512, "SHA512";
+        digest_sha512_224_short_msg, digest_sha512_224_long_msg => CASSha512_224, "SHA512_224";
+        digest_sha512_256_short_msg, digest_sha512_256_long_msg => CASSha512_256, "SHA512_256";
+        digest_sha3_224_short_msg, digest_sha3_224_long_msg => CASSha3_224, "SHA3_224";
+        digest_sha3_256_short_msg, digest_sha3_256_long_msg => CASSha3_256, "SHA3_256";
+        digest_sha3_384_short_msg, digest_sha3_384_long_msg => CASSha3_384, "SHA3_384";
+        digest_sha3_512_short_msg, digest_sha3_512_long_msg => CASSha3_512, "SHA3_512";
+    }
+
+    /// Ascon-Hash256 against the reference implementation's KATs (messages of
+    /// 0 to 64 bytes, every padding position of the 8-byte rate several
+    /// times). See `tests/data/ascon/README.md`.
+    #[test]
+    fn digest_ascon_hash256_reference_kat() {
+        let text = fs::read_to_string("tests/data/ascon/LWC_HASH_KAT_128_256-first-65.txt").unwrap();
+        let mut checked = 0;
+        for block in text.replace("\r\n", "\n").split("\n\n").filter(|b| !b.trim().is_empty()) {
+            let field = |name: &str| {
+                block
+                    .lines()
+                    .find_map(|line| line.strip_prefix(name))
+                    .unwrap_or_else(|| panic!("missing {name} in {block}"))
+                    .trim()
+                    .to_string()
+            };
+            let (message, digest) = (decode_hex(&field("Msg =")), decode_hex(&field("MD =")));
+            assert_eq!(message.len(), checked, "messages are 0, 1, 2, ... bytes");
+            assert_eq!(<CASAsconHash256 as CASDigest>::hash(message.clone()), digest, "Count {}", checked + 1);
+            assert!(<CASAsconHash256 as CASDigest>::verify(digest, message));
+            checked += 1;
+        }
+        assert_eq!(checked, 65);
+    }
+
+    /// Ascon-Hash256 against the byte-aligned NIST ACVP (SP 800-232) cases.
+    #[test]
+    fn digest_ascon_hash256_acvp() {
+        let text = fs::read_to_string("tests/data/ascon/hash256-acvp-byte-aligned.json").unwrap();
+        let file: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let tests = file["tests"].as_array().unwrap();
+        assert_eq!(tests.len(), 12);
+        for test in tests {
+            let len = test["len"].as_u64().unwrap() as usize;
+            let message = if len == 0 { Vec::new() } else { decode_hex(test["msg"].as_str().unwrap()) };
+            assert_eq!(message.len() * 8, len);
+            let digest = decode_hex(test["md"].as_str().unwrap());
+            assert_eq!(<CASAsconHash256 as CASDigest>::hash(message.clone()), digest, "tcId {}", test["tcId"]);
+            assert!(<CASAsconHash256 as CASDigest>::verify(digest, message));
+        }
+    }
+
+    /// The `CASHasher` methods and the `CASDigest` structs are the same
+    /// functions.
+    #[test]
+    fn cas_hasher_matches_cas_digest() {
+        let data = b"same digest either way".to_vec();
+        assert_eq!(<CASSHA2 as CASHasher>::hash_256(data.clone()), CASSha256::hash(data.clone()));
+        assert_eq!(<CASSHA2 as CASHasher>::hash_512(data.clone()), CASSha512::hash(data.clone()));
+        assert_eq!(<CASSHA as CASHasher>::hash_256(data.clone()), CASSha3_256::hash(data.clone()));
+        assert_eq!(<CASSHA as CASHasher>::hash_512(data.clone()), CASSha3_512::hash(data.clone()));
+        assert_eq!(<CASBlake2 as CASHasher>::hash_256(data.clone()), CASBlake2s256::hash(data.clone()));
+        assert_eq!(<CASBlake2 as CASHasher>::hash_512(data.clone()), CASBlake2b512::hash(data));
     }
 
     fn assert_sha2_512_vectors(path: &str) {
@@ -262,7 +357,8 @@ mod hashers {
 
 /// Issue #113: every `verify_*` compares digests in constant time and rejects a
 /// digest of the wrong length up front. These tests pin down the accept/reject
-/// behaviour for each of the six verify functions.
+/// behaviour for each of the six `CASHasher` verify functions and every
+/// `CASDigest` struct.
 #[cfg(test)]
 mod constant_time_verify {
     use super::*;
@@ -278,6 +374,19 @@ mod constant_time_verify {
             ("sha2-512", <CASSHA2 as CASHasher>::hash_512, <CASSHA2 as CASHasher>::verify_512, 64),
             ("blake2s-256", <CASBlake2 as CASHasher>::hash_256, <CASBlake2 as CASHasher>::verify_256, 32),
             ("blake2b-512", <CASBlake2 as CASHasher>::hash_512, <CASBlake2 as CASHasher>::verify_512, 64),
+            ("CASSha224", CASSha224::hash, CASSha224::verify, 28),
+            ("CASSha256", CASSha256::hash, CASSha256::verify, 32),
+            ("CASSha384", CASSha384::hash, CASSha384::verify, 48),
+            ("CASSha512", CASSha512::hash, CASSha512::verify, 64),
+            ("CASSha512_224", CASSha512_224::hash, CASSha512_224::verify, 28),
+            ("CASSha512_256", CASSha512_256::hash, CASSha512_256::verify, 32),
+            ("CASSha3_224", CASSha3_224::hash, CASSha3_224::verify, 28),
+            ("CASSha3_256", CASSha3_256::hash, CASSha3_256::verify, 32),
+            ("CASSha3_384", CASSha3_384::hash, CASSha3_384::verify, 48),
+            ("CASSha3_512", CASSha3_512::hash, CASSha3_512::verify, 64),
+            ("CASBlake2s256", CASBlake2s256::hash, CASBlake2s256::verify, 32),
+            ("CASBlake2b512", CASBlake2b512::hash, CASBlake2b512::verify, 64),
+            ("CASAsconHash256", CASAsconHash256::hash, CASAsconHash256::verify, 32),
         ]
     }
 
