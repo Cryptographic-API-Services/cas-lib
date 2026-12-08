@@ -1,8 +1,8 @@
 use ::hkdf::Hkdf;
-use sha2::{Sha256, Sha512};
+use sha2::{Sha256, Sha384, Sha512};
 use zeroize::{Zeroize, Zeroizing};
 
-use super::cas_hkdf::{CASHKDF, CASHkdfSha256, CASHkdfSha512};
+use super::cas_hkdf::{CASHKDF, CASHkdfSha256, CASHkdfSha384, CASHkdfSha512};
 use crate::error::{CasError, CasResult};
 
 /// RFC 5869 treats a missing salt as `HashLen` zero bytes, and HMAC pads a short
@@ -66,4 +66,5 @@ macro_rules! impl_hkdf {
 }
 
 impl_hkdf!(CASHkdfSha256, Sha256, 32);
+impl_hkdf!(CASHkdfSha384, Sha384, 48);
 impl_hkdf!(CASHkdfSha512, Sha512, 64);

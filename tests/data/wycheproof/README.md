@@ -42,7 +42,7 @@ Wycheproof is licensed under the Apache License 2.0; see
 | `aes_eax_test.json` | `aead_modes::aes_eax_vectors` in `tests/wycheproof.rs` (through `open`; 128-bit nonces) |
 | `hmac_sha{256,384,512}_test.json`, `hmac_sha3_{256,384,512}_test.json` | `hmac` in `tests/wycheproof.rs` |
 | `aes_cmac_test.json` | `cmac` in `tests/wycheproof.rs` (AES-192 cases skipped: no AES-192 CMAC; invalid key sizes must return `InvalidKey`) |
-| `hkdf_sha256_test.json`, `hkdf_sha512_test.json` | `hkdf` in `tests/wycheproof.rs` (`derive`, and `extract` + `expand`) |
+| `hkdf_sha256_test.json`, `hkdf_sha384_test.json`, `hkdf_sha512_test.json` | `hkdf` in `tests/wycheproof.rs` (`derive`, and `extract` + `expand`) |
 | `x25519_test.json` | `x25519` in `tests/wycheproof.rs` |
 | `ed25519_test.json` | `ed25519` in `tests/wycheproof.rs` |
 | `ecdsa_secp{256r1_sha256,384r1_sha384,521r1_sha512,256k1_sha256}_test.json` | `ecdsa::*_der_vectors` in `tests/wycheproof.rs` (`verify_der`) |

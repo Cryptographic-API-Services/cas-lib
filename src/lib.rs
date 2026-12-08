@@ -51,6 +51,8 @@ pub mod hashers {
 pub mod kdf {
     pub mod cas_hkdf;
     pub mod hkdf;
+    pub mod cas_x963;
+    pub mod x963;
 }
 
 /// Random bytes from the operating system's random number generator, for keys

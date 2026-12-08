@@ -49,5 +49,9 @@ pub trait CASHKDF {
 /// HKDF with HMAC-SHA-256 (32-byte PRK, up to 8160 bytes of output).
 pub struct CASHkdfSha256;
 
+/// HKDF with HMAC-SHA-384 (48-byte PRK, up to 12240 bytes of output), as in
+/// TLS 1.3's `TLS_AES_256_GCM_SHA384`.
+pub struct CASHkdfSha384;
+
 /// HKDF with HMAC-SHA-512 (64-byte PRK, up to 16320 bytes of output).
 pub struct CASHkdfSha512;

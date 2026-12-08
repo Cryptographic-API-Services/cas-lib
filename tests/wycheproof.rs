@@ -521,7 +521,7 @@ mod cmac {
 mod hkdf {
     use super::*;
     use cas_lib::error::CasError;
-    use cas_lib::kdf::cas_hkdf::{CASHkdfSha256, CASHkdfSha512, CASHKDF};
+    use cas_lib::kdf::cas_hkdf::{CASHkdfSha256, CASHkdfSha384, CASHkdfSha512, CASHKDF};
 
     /// - `valid`: `derive`, and `extract` followed by `expand`, must both
     ///   reproduce `okm`.
@@ -567,6 +567,11 @@ mod hkdf {
     #[test]
     fn hkdf_sha512_vectors() {
         run_hkdf::<CASHkdfSha512>("hkdf_sha512_test.json");
+    }
+
+    #[test]
+    fn hkdf_sha384_vectors() {
+        run_hkdf::<CASHkdfSha384>("hkdf_sha384_test.json");
     }
 }
 
