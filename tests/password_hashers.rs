@@ -608,7 +608,13 @@ mod password_hashers {
 mod pbkdf2_sha2 {
     use cas_lib::error::CasError;
     use cas_lib::password_hashers::cas_password_hasher::{CASPbkdf2, CASPbkdf2Sha256, CASPbkdf2Sha384, CASPbkdf2Sha512};
+    use cas_lib::random::os_random::random_bytes;
     use serde_json::Value;
+
+    // Random passwords and salts: CodeQL flags literal ones, even in tests.
+    fn password() -> Vec<u8> {
+        random_bytes(12).unwrap()
+    }
 
     fn decode_hex(hex: &str) -> Vec<u8> {
         (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap()).collect()
@@ -644,46 +650,47 @@ mod pbkdf2_sha2 {
 
     #[test]
     fn derive_uses_a_fresh_raw_salt_and_round_trips() {
-        let a = CASPbkdf2Sha256::derive(b"pw".to_vec(), 600_000, 32).unwrap();
-        let b = CASPbkdf2Sha256::derive(b"pw".to_vec(), 600_000, 32).unwrap();
+        let pw = password();
+        let a = CASPbkdf2Sha256::derive(pw.clone(), 600_000, 32).unwrap();
+        let b = CASPbkdf2Sha256::derive(pw.clone(), 600_000, 32).unwrap();
         assert_eq!((a.salt.len(), a.password.len()), (16, 32));
         assert_ne!(a.salt, b.salt);
         assert_ne!(a.password, b.password);
-        assert_eq!(CASPbkdf2Sha256::derive_with_salt(b"pw".to_vec(), a.salt, 600_000, 32).unwrap(), a.password);
+        assert_eq!(CASPbkdf2Sha256::derive_with_salt(pw.clone(), a.salt, 600_000, 32).unwrap(), a.password);
         // A longer key is a different length, with the shorter one as its prefix.
-        let long = CASPbkdf2Sha512::derive(b"pw".to_vec(), 600_000, 100).unwrap();
+        let long = CASPbkdf2Sha512::derive(pw.clone(), 600_000, 100).unwrap();
         assert_eq!(long.password.len(), 100);
-        let short = CASPbkdf2Sha512::derive_with_salt(b"pw".to_vec(), long.salt, 600_000, 64).unwrap();
+        let short = CASPbkdf2Sha512::derive_with_salt(pw, long.salt, 600_000, 64).unwrap();
         assert_eq!(long.password[..64], short);
     }
 
     #[test]
     fn parameters_are_bounded() {
-        let salt = vec![7; 16];
+        let salt = random_bytes(16).unwrap();
         for (iterations, salt, key_length) in [
             (599_999, salt.clone(), 32),
             (0, salt.clone(), 32),
-            (600_000, vec![7; 15], 32),
+            (600_000, random_bytes(15).unwrap(), 32),
             (600_000, Vec::new(), 32),
             (600_000, salt.clone(), 0),
             (600_000, salt.clone(), 1025),
         ] {
             assert_eq!(
-                CASPbkdf2Sha384::derive_with_salt(b"pw".to_vec(), salt, iterations, key_length),
+                CASPbkdf2Sha384::derive_with_salt(password(), salt, iterations, key_length),
                 Err(CasError::InvalidParameters)
             );
         }
-        assert_eq!(CASPbkdf2Sha256::derive(b"pw".to_vec(), 1000, 32).map(|_| ()), Err(CasError::InvalidParameters));
-        assert_eq!(CASPbkdf2Sha256::derive_with_salt(b"pw".to_vec(), salt, 600_000, 1024).unwrap().len(), 1024);
+        assert_eq!(CASPbkdf2Sha256::derive(password(), 1000, 32).map(|_| ()), Err(CasError::InvalidParameters));
+        assert_eq!(CASPbkdf2Sha256::derive_with_salt(password(), salt, 600_000, 1024).unwrap().len(), 1024);
     }
 
     #[test]
     fn prfs_differ_and_sha3_functions_are_unchanged() {
         use cas_lib::password_hashers::pbkdf2::derivation_with_salt;
-        let salt = vec![1; 16];
-        let sha256 = CASPbkdf2Sha256::derive_with_salt(b"pw".to_vec(), salt.clone(), 600_000, 32).unwrap();
-        let sha512 = CASPbkdf2Sha512::derive_with_salt(b"pw".to_vec(), salt.clone(), 600_000, 32).unwrap();
-        let sha3 = derivation_with_salt(b"pw".to_vec(), 600_000, salt).unwrap();
+        let (pw, salt) = (password(), random_bytes(16).unwrap());
+        let sha256 = CASPbkdf2Sha256::derive_with_salt(pw.clone(), salt.clone(), 600_000, 32).unwrap();
+        let sha512 = CASPbkdf2Sha512::derive_with_salt(pw.clone(), salt.clone(), 600_000, 32).unwrap();
+        let sha3 = derivation_with_salt(pw, 600_000, salt).unwrap();
         assert_ne!(sha256, sha512);
         assert_ne!(sha256, sha3);
     }
@@ -696,6 +703,12 @@ mod pbkdf2_sha2 {
 mod yescrypt {
     use cas_lib::error::CasError;
     use cas_lib::password_hashers::yescrypt::{CASYescrypt, MAX_LOG_N};
+    use cas_lib::random::os_random::random_bytes;
+
+    /// A random password: CodeQL flags literal ones, even in tests.
+    fn password() -> String {
+        random_bytes(12).unwrap().iter().map(|b| format!("{b:02x}")).collect()
+    }
 
     /// The "Plaintext" `$y$` lines of openwall/yescrypt's TESTS-OK, all hashes of
     /// "pleaseletmein" over a range of N, r, p and both yescrypt flavors.
@@ -712,21 +725,22 @@ mod yescrypt {
 
     #[test]
     fn hash_and_verify() {
-        let hash = CASYescrypt::hash_password("hunter2".to_string()).unwrap();
+        let pw = password();
+        let hash = CASYescrypt::hash_password(pw.clone()).unwrap();
         assert!(hash.starts_with("$y$"));
-        assert_ne!(hash, CASYescrypt::hash_password("hunter2".to_string()).unwrap(), "fresh salt");
-        assert_eq!(CASYescrypt::verify_password(hash.clone(), "hunter2".to_string()), Ok(true));
-        assert_eq!(CASYescrypt::verify_password(hash, "hunter3".to_string()), Ok(false));
+        assert_ne!(hash, CASYescrypt::hash_password(pw.clone()).unwrap(), "fresh salt");
+        assert_eq!(CASYescrypt::verify_password(hash.clone(), pw.clone()), Ok(true));
+        assert_eq!(CASYescrypt::verify_password(hash, password()), Ok(false));
 
-        let custom = CASYescrypt::hash_password_customized("hunter2".to_string(), 11, 8, 2).unwrap();
-        assert_eq!(CASYescrypt::verify_password(custom, "hunter2".to_string()), Ok(true));
+        let custom = CASYescrypt::hash_password_customized(pw.clone(), 11, 8, 2).unwrap();
+        assert_eq!(CASYescrypt::verify_password(custom, pw), Ok(true));
     }
 
     #[test]
     fn hashing_parameters_are_bounded() {
         for (log_n, r, p) in [(9, 8, 1), (21, 8, 1), (12, 0, 1), (12, 33, 1), (12, 8, 0), (12, 8, 17)] {
             assert_eq!(
-                CASYescrypt::hash_password_customized("pw".to_string(), log_n, r, p),
+                CASYescrypt::hash_password_customized(password(), log_n, r, p),
                 Err(CasError::InvalidParameters),
                 "N = 2^{log_n}, r = {r}, p = {p}"
             );
@@ -742,7 +756,7 @@ mod yescrypt {
         assert_eq!(CASYescrypt::verify_password(oversized, "pleaseletmein".to_string()), Err(CasError::InvalidParameters));
         for malformed in ["", "$y$", "not a hash", "$2b$12$abcdefghijklmnopqrstuu", "$y$jC4$LdJMENpBABJJ3hIHjB1B"] {
             assert_eq!(
-                CASYescrypt::verify_password(malformed.to_string(), "x".to_string()),
+                CASYescrypt::verify_password(malformed.to_string(), password()),
                 Err(CasError::PasswordHashingFailed),
                 "{malformed:?}"
             );
