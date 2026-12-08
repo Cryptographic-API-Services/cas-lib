@@ -52,6 +52,9 @@ pub enum CasError {
     /// Decompressed output would exceed the caller's size limit (a possible
     /// decompression bomb). See `compression::zstd::decompress_with_limit`.
     DecompressionLimitExceeded,
+    /// The operating system's random number generator failed. See
+    /// `random::os_random::random_bytes`.
+    RngFailed,
 }
 
 impl fmt::Display for CasError {
@@ -70,6 +73,7 @@ impl fmt::Display for CasError {
             CasError::PasswordHashingFailed => "password hashing failed",
             CasError::CompressionFailed => "compression or decompression failed",
             CasError::DecompressionLimitExceeded => "decompressed output exceeds the size limit",
+            CasError::RngFailed => "the operating system's random number generator failed",
         };
         f.write_str(message)
     }
@@ -99,6 +103,7 @@ impl CasError {
             CasError::PasswordHashingFailed => 11,
             CasError::CompressionFailed => 12,
             CasError::DecompressionLimitExceeded => 13,
+            CasError::RngFailed => 14,
         }
     }
 }
@@ -130,6 +135,7 @@ mod tests {
             (CasError::PasswordHashingFailed, 11),
             (CasError::CompressionFailed, 12),
             (CasError::DecompressionLimitExceeded, 13),
+            (CasError::RngFailed, 14),
         ];
 
         for (error, code) in expected {
@@ -159,7 +165,8 @@ mod tests {
                 | CasError::KeyGenerationFailed
                 | CasError::PasswordHashingFailed
                 | CasError::CompressionFailed
-                | CasError::DecompressionLimitExceeded => {}
+                | CasError::DecompressionLimitExceeded
+                | CasError::RngFailed => {}
             }
         }
         let _ = assert_all_variants_covered;
