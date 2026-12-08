@@ -1464,8 +1464,9 @@ fn main() {
 
 ## Key Derivation (HKDF)
 
-The kdf module implements HKDF (RFC 5869) with HMAC-SHA-256 (`CASHkdfSha256`)
-and HMAC-SHA-512 (`CASHkdfSha512`); both implement the `CASHKDF` trait. Use it
+The kdf module implements HKDF (RFC 5869) with HMAC-SHA-256 (`CASHkdfSha256`),
+HMAC-SHA-384 (`CASHkdfSha384`) and HMAC-SHA-512 (`CASHkdfSha512`); all implement
+the `CASHKDF` trait. Use it
 to turn a shared secret (from X25519, ML-KEM, or several of them concatenated)
 into keys. It is not a password hash: for passwords use
 [Argon2](#argon2).
@@ -1478,8 +1479,8 @@ into keys. It is not a password hash: for passwords use
 - `derive(salt, ikm, info, length)` is `extract` followed by one `expand`.
 
 `expand` and `derive` return `CasError::InvalidParameters` if `length` is 0 or
-more than `MAX_OUTPUT_LEN` (`255 * HASH_LEN`: 8160 bytes for SHA-256, 16320 for
-SHA-512). The PRK and the derived keys are secrets you own: zeroize them when
+more than `MAX_OUTPUT_LEN` (`255 * HASH_LEN`: 8160 bytes for SHA-256, 12240 for
+SHA-384, 16320 for SHA-512). The PRK and the derived keys are secrets you own: zeroize them when
 done (see [Handling Secret Key Material](#handling-secret-key-material)).
 
 ```rust
@@ -1511,6 +1512,31 @@ fn main() {
     // Lengths outside 1..=MAX_OUTPUT_LEN are rejected.
     assert_eq!(CASHkdfSha256::MAX_OUTPUT_LEN, 8160);
     assert!(CASHkdfSha256::derive(Vec::new(), vec![1], Vec::new(), 8161).is_err());
+}
+```
+
+### ANSI X9.63 KDF
+
+`CASX963KdfSha256` and `CASX963KdfSha512` implement `CASX963Kdf`, the ANSI
+X9.63 / SEC 1 KDF that ECIES and some other protocols specify:
+`derive(shared_secret, shared_info, length)` hashes
+`Z || counter || SharedInfo` blocks. Prefer HKDF for new designs. An empty
+shared secret returns `CasError::InvalidKey`; a `length` of 0 or more than
+`MAX_OUTPUT_LEN` (255 hash blocks) returns `CasError::InvalidParameters`.
+
+```rust
+use cas_lib::ecc::cas_ecdh::{CASEcdh, CASEcdhP256};
+use cas_lib::kdf::cas_x963::{CASX963Kdf, CASX963KdfSha256};
+
+fn main() {
+    // An ECDH shared secret, as in ECIES.
+    let alice = CASEcdhP256::generate_key_pair().unwrap();
+    let bob = CASEcdhP256::generate_key_pair().unwrap();
+    let shared = CASEcdhP256::diffie_hellman(alice.private_key, bob.public_key).unwrap();
+
+    // 32 bytes for an AES-256 key, bound to the protocol's SharedInfo.
+    let key = CASX963KdfSha256::derive(shared, b"my-app/v1 ecies".to_vec(), 32).unwrap();
+    println!("x9.63 key: {} bytes", key.len()); // 32
 }
 ```
 

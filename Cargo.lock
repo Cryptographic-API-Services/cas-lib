@@ -87,6 +87,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ansi-x963-kdf"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a813d97aa3fa6fa23ad0f4ea5bf6c13bfe2404c02ce0552ed47cd9962ae9b159"
+dependencies = [
+ "digest",
+]
+
+[[package]]
 name = "argon2"
 version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -231,6 +240,7 @@ dependencies = [
  "aes-gcm-siv",
  "aes-kw",
  "aes-siv",
+ "ansi-x963-kdf",
  "argon2",
  "ascon-aead",
  "ascon-hash256",

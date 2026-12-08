@@ -54,6 +54,8 @@ ed25519-dalek = "3.0.0"
 # through ed25519-dalek, x25519-dalek or hpke. Tests also use it directly.
 curve25519-dalek = "5.1.0"
 hkdf = "0.13.0"
+# ANSI X9.63 KDF for `kdf::x963` (ECIES-style key derivation).
+ansi-x963-kdf = "0.1.0"
 chacha20poly1305 = "0.11.0"
 slh-dsa = "0.2.0"
 ml-kem = { version = "0.3.4", features = ["getrandom", "zeroize"] }
