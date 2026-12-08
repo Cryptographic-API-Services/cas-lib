@@ -45,9 +45,9 @@ cargo run
 
 ## Password Hashers
 
-`CASArgon`, `CASBCrypt`, and `CASScrypt` each expose `hash_password` (with a
-random salt and sensible default parameters), a customized variant, and
-`verify_password`. Hashes are returned as self-describing PHC / modular-crypt
+`CASArgon`, `CASBCrypt`, `CASScrypt` and `CASYescrypt` each expose
+`hash_password` (with a random salt and sensible default parameters), a
+customized variant, and `verify_password`. Hashes are returned as self-describing PHC / modular-crypt
 strings that embed the salt and parameters, so store the string as-is and pass
 it back to `verify_password` later. `verify_password` returns `Ok(false)` for a
 wrong password and an `Err` only when the stored hash cannot be parsed or, for
@@ -197,6 +197,64 @@ fn main() {
         derivation(password, 1_000),
         Err(CasError::InvalidParameters)
     ));
+}
+```
+
+#### PBKDF2 with HMAC-SHA-256 / 384 / 512
+
+`CASPbkdf2Sha256`, `CASPbkdf2Sha384` and `CASPbkdf2Sha512` implement the
+`CASPbkdf2` trait with the SHA-2 PRFs that .NET `Rfc2898DeriveBytes`, WebCrypto
+and OpenSSL use, so keys derived here match theirs. `derive(password,
+iterations, key_length)` draws a random 16-byte salt and returns it (as raw
+bytes) with the key; `derive_with_salt(password, salt, iterations, key_length)`
+derives the same key again. The same floors apply as above: at least
+`MIN_ITERATIONS` (600,000) and a 16-byte salt. `key_length` is 1 to
+`MAX_KEY_LENGTH` (1024) bytes. The HMAC-SHA3-256 functions above are unchanged.
+
+```rust
+use cas_lib::password_hashers::cas_password_hasher::{CASPbkdf2, CASPbkdf2Sha256, CASPbkdf2Sha512};
+
+fn main() {
+    let password = b"HashThisBadPassword".to_vec();
+
+    // A 32-byte key from PBKDF2-HMAC-SHA256 with a fresh salt.
+    let result = CASPbkdf2Sha256::derive(password.clone(), 600_000, 32).unwrap();
+    println!("key {} bytes, salt {} bytes", result.password.len(), result.salt.len()); // 32, 16
+
+    // The same password, salt and iteration count give the same key.
+    let again = CASPbkdf2Sha256::derive_with_salt(password.clone(), result.salt, 600_000, 32).unwrap();
+    assert_eq!(again, result.password);
+
+    // PBKDF2-HMAC-SHA512 with a 64-byte key.
+    let result = CASPbkdf2Sha512::derive(password, 600_000, 64).unwrap();
+    assert_eq!(result.password.len(), 64);
+}
+```
+
+### yescrypt
+
+`CASYescrypt` produces the `$y$` hashes in `/etc/shadow` on current Debian,
+Fedora and Arch. `hash_password` uses the reference defaults (N = 4096, r = 32,
+p = 1: 16 MiB, what `mkpasswd -m yescrypt` uses).
+`hash_password_customized(password, cpu_memory_cost, block_size, parallelism)`
+takes log₂ N from 10 to 20, r from 1 to 32 and p from 1 to 16. `verify_password`
+checks a stored hash's N, r and p against the same upper bounds before doing
+any work, so a hostile hash can't exhaust memory; it accepts `$y$` hashes from
+other implementations.
+
+```rust
+use cas_lib::password_hashers::yescrypt::CASYescrypt;
+
+fn main() {
+    let hash = CASYescrypt::hash_password("HashThisBadPassword".to_string()).unwrap();
+    println!("{}", hash); // $y$j9T$...
+
+    println!("correct: {}", CASYescrypt::verify_password(hash.clone(), "HashThisBadPassword".to_string()).unwrap()); // true
+    println!("wrong:   {}", CASYescrypt::verify_password(hash, "nope".to_string()).unwrap()); // false
+
+    // A hash made by the yescrypt reference implementation.
+    let reference = "$y$jC4$LdJMENpBABJJ3hIHjB1B$jVg4HoqqpbmQv/NCpin.QCMagJ8o4QX7lXdzvVV0xFC";
+    assert!(CASYescrypt::verify_password(reference.to_string(), "pleaseletmein".to_string()).unwrap());
 }
 ```
 
